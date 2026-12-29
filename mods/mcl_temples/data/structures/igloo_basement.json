@@ -1,0 +1,181 @@
+{
+ "format": "blocksmith:layers",
+ "palette": {
+  "S": "snow_block",
+  "I": "ice",
+  ".": "air",
+  "T": "stone_bricks",
+  "w": "carpet_white",
+  "g": "carpet_light_gray",
+  "F": {
+   "block": "furnace",
+   "facing": "front"
+  },
+  "c": "crafting_table",
+  "B": {
+   "block": "bed",
+   "facing": "back"
+  },
+  "H": {
+   "block": "bed_head",
+   "facing": "back"
+  },
+  "L": {
+   "block": "ladder",
+   "facing": "front"
+  },
+  "D": {
+   "block": "trapdoor_top",
+   "facing": "front"
+  },
+  "#": "iron_bars",
+  "h": {
+   "block": "chest",
+   "facing": "left"
+  },
+  "b": "loot_igloo_stand",
+  "C": "cauldron_2",
+  "V": "loot_igloo_villager",
+  "Z": "loot_igloo_zombie",
+  "x": {
+   "block": "torch_wall",
+   "facing": "front"
+  },
+  "M": "cobweb",
+  "o": "torch"
+ },
+ "layers": [
+  [
+   " TTTTT ",
+   " TVTZT ",
+   " TTTTT ",
+   " TTTTT ",
+   "TTTTTTT",
+   "TTTTTTT",
+   "TTTTTTT",
+   "TTTTTTT",
+   "       "
+  ],
+  [
+   " TTTTT ",
+   " ToT.T ",
+   " T.T.T ",
+   " T#T#T ",
+   "Tb...oT",
+   "TC...hT",
+   "To...LT",
+   "TTTTTTT",
+   "       "
+  ],
+  [
+   " TTTTT ",
+   " T.T.T ",
+   " T.T.T ",
+   " T#T#T ",
+   "T.....T",
+   "T.....T",
+   "T....LT",
+   "TTTTTTT",
+   "       "
+  ],
+  [
+   " TTTTT ",
+   " TTTTT ",
+   " TTTTT ",
+   " TTTTT ",
+   "TTTTTTT",
+   "TTTTTTT",
+   "TTTTTLT",
+   "TTTTTTT",
+   "       "
+  ],
+  [
+   "       ",
+   "       ",
+   "       ",
+   "       ",
+   "       ",
+   "     T ",
+   "    TLT",
+   "     T ",
+   "       "
+  ],
+  [
+   "       ",
+   "       ",
+   "       ",
+   "       ",
+   "       ",
+   "     T ",
+   "    TLT",
+   "     T ",
+   "       "
+  ],
+  [
+   "  SSS  ",
+   "  SSS  ",
+   " SSSSS ",
+   "SSSSSSS",
+   "SSSSSSS",
+   "SSSSSSS",
+   "SSSSSDS",
+   " SSSSS ",
+   "       "
+  ],
+  [
+   "  SwS  ",
+   "  SwS  ",
+   " SS.SS ",
+   "SowwwwS",
+   "IgwwwBI",
+   "SFwwwHS",
+   "ScggggS",
+   " SSSSS ",
+   "       "
+  ],
+  [
+   "  S.S  ",
+   "  S.S  ",
+   " SS.SS ",
+   "S.....S",
+   "I.....I",
+   "S.....S",
+   "S.....S",
+   " SSSSS ",
+   "       "
+  ],
+  [
+   "  SSS  ",
+   "  SSS  ",
+   " S...S ",
+   "S.....S",
+   "S.....S",
+   "S.....S",
+   " S...S ",
+   "  SSS  ",
+   "       "
+  ],
+  [
+   "       ",
+   "       ",
+   "  SSS  ",
+   " S...S ",
+   " S...S ",
+   " S...S ",
+   "  SSS  ",
+   "       ",
+   "       "
+  ],
+  [
+   "       ",
+   "       ",
+   "       ",
+   "  SSS  ",
+   "  SSS  ",
+   "  SSS  ",
+   "       ",
+   "       ",
+   "       "
+  ]
+ ]
+}

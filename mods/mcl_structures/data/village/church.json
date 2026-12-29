@@ -1,0 +1,135 @@
+{
+  "format": "blocksmith:layers",
+  "palette": {
+    "C": "cobble",
+    ".": "air",
+    "L": "log",
+    "D": {"block": "door_bottom", "facing": "back"},
+    "E": {"block": "door_top", "facing": "back"},
+    "G": "glass_pane",
+    "t": "torch",
+    "l": {"block": "ladder", "facing": "left"}
+  },
+  "layers": [
+    [
+      "CCCCC",
+      "CCCCC",
+      "CCCCC",
+      "CCCCC",
+      "CCCCC",
+      "CCCCC",
+      "CCCCC",
+      "CCCCC"
+    ],
+    [
+      "LCDCL",
+      "C...C",
+      "C...C",
+      "C...C",
+      "C...C",
+      "C..lC",
+      "CCCCC",
+      "LCCCL"
+    ],
+    [
+      "LCECL",
+      "C...C",
+      "G...G",
+      "C...C",
+      "G...G",
+      "C..lC",
+      "C.t.C",
+      "LCCCL"
+    ],
+    [
+      "LCCCL",
+      "C...C",
+      "C...C",
+      "C...C",
+      "C...C",
+      "C..lC",
+      "C...C",
+      "LCGCL"
+    ],
+    [
+      "LCCCL",
+      "C...C",
+      "C...C",
+      "C...C",
+      "C...C",
+      "C..lC",
+      "C...C",
+      "LCCCL"
+    ],
+    [
+      "CCCCC",
+      "CCCCC",
+      "CCCCC",
+      "CCCCC",
+      "CCCCC",
+      "CCClC",
+      "CCCCC",
+      "CCCCC"
+    ],
+    [
+      "     ",
+      "     ",
+      "     ",
+      "CCCCC",
+      "C...C",
+      "C..lC",
+      "Ct..C",
+      "CCCCC"
+    ],
+    [
+      "     ",
+      "     ",
+      "     ",
+      "CCCCC",
+      "C...C",
+      "C...C",
+      "C...C",
+      "CCCCC"
+    ],
+    [
+      "     ",
+      "     ",
+      "     ",
+      "CCCCC",
+      "C...C",
+      "C...C",
+      "C...C",
+      "C...C"
+    ],
+    [
+      "     ",
+      "     ",
+      "     ",
+      "CCCCC",
+      "C...C",
+      "C...C",
+      "C...C",
+      "CCCCC"
+    ],
+    [
+      "     ",
+      "     ",
+      "     ",
+      "CCCCC",
+      "CCCCC",
+      "CCCCC",
+      "CCCCC",
+      "CCCCC"
+    ],
+    [
+      "     ",
+      "     ",
+      "     ",
+      "C C C",
+      "     ",
+      "     ",
+      "     ",
+      "C C C"
+    ]
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "format": "blocksmith:layers",
+  "palette": {
+    "C": "cobble",
+    "~": "water",
+    "f": "oak_fence",
+    ".": "air"
+  },
+  "layers": [
+    [
+      "CCCCC",
+      "CCCCC",
+      "CCCCC",
+      "CCCCC",
+      "CCCCC"
+    ],
+    [
+      "CCCCC",
+      "C~~~C",
+      "C~~~C",
+      "C~~~C",
+      "CCCCC"
+    ],
+    [
+      "CCCCC",
+      "C~~~C",
+      "C~~~C",
+      "C~~~C",
+      "CCCCC"
+    ],
+    [
+      "CCCCC",
+      "C~~~C",
+      "C~~~C",
+      "C~~~C",
+      "CCCCC"
+    ],
+    [
+      "CCCCC",
+      "C~~~C",
+      "C~~~C",
+      "C~~~C",
+      "CCCCC"
+    ],
+    [
+      "f...f",
+      ".....",
+      ".....",
+      ".....",
+      "f...f"
+    ],
+    [
+      "f...f",
+      ".....",
+      ".....",
+      ".....",
+      "f...f"
+    ],
+    [
+      "CCCCC",
+      "CCCCC",
+      "CCCCC",
+      "CCCCC",
+      "CCCCC"
+    ]
+  ]
+}

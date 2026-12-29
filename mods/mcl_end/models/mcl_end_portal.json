@@ -1,0 +1,1 @@
+{"textures": {"p": "mcl_end_portal"}, "elements": [{"from": [0, 11, 0], "to": [16, 12, 16], "faces": {"up": {"texture": "#p", "uv": [0, 0, 16, 16]}, "down": {"texture": "#p", "uv": [0, 0, 16, 16]}}}]}

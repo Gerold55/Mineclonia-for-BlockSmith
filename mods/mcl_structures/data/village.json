@@ -1,0 +1,13 @@
+{
+  "desert_swap": { "planks": "sandstone", "log": "sandstone", "cobble": "sandstone", "dirt": "sand" },
+  "well": { "file": "well.json", "below": 4 },
+  "lamp": { "file": "lamp.json" },
+  "buildings": [
+    { "file": "smithy.json",  "count": 1, "job": "smith", "loot": "smithy" },
+    { "file": "church.json",  "count": 1, "job": "priest" },
+    { "file": "library.json", "count": 1, "job": "librarian" },
+    { "file": "farm.json",    "count": 3, "extra": 4 },
+    { "file": "house.json",   "count": 2, "extra": 3, "job": ["butcher", "farmer"] },
+    { "file": "hut.json",     "count": 1, "extra": 3, "job": "farmer" }
+  ]
+}

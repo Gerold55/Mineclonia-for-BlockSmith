@@ -1,0 +1,82 @@
+{
+  "format": "blocksmith:layers",
+  "palette": {
+    "C": "cobble",
+    "P": "planks",
+    ".": "air",
+    "L": "log",
+    "D": {"block": "door_bottom", "facing": "back"},
+    "E": {"block": "door_top", "facing": "back"},
+    "G": "glass_pane",
+    "B": "bookshelf",
+    "W": "crafting_table",
+    "t": "torch",
+    "f": "oak_fence",
+    "p": "plate_wood_off"
+  },
+  "layers": [
+    [
+      "CCCCCCC",
+      "CCCCCCC",
+      "CCCCCCC",
+      "CCCCCCC",
+      "CCCCCCC",
+      "CCCCCCC",
+      "CCCCCCC"
+    ],
+    [
+      "LPPDPPL",
+      "PW...tP",
+      "P.....P",
+      "P.f.t.P",
+      "P.....P",
+      "PBBBBBP",
+      "LPPPPPL"
+    ],
+    [
+      "LGPEPGL",
+      "P.....P",
+      "G.....G",
+      "G.p...G",
+      "G.....G",
+      "PBBBBBP",
+      "LPPPPPL"
+    ],
+    [
+      "LPPPPPL",
+      "P.....P",
+      "P.....P",
+      "P.....P",
+      "P.....P",
+      "PBBBBBP",
+      "LPPPPPL"
+    ],
+    [
+      "LPPPPPL",
+      "P.....P",
+      "P.....P",
+      "P.....P",
+      "P.....P",
+      "P.....P",
+      "LPPPPPL"
+    ],
+    [
+      "PPPPPPP",
+      "PPPPPPP",
+      "PPPPPPP",
+      "PPPPPPP",
+      "PPPPPPP",
+      "PPPPPPP",
+      "PPPPPPP"
+    ],
+    [
+      "       ",
+      " CCCCC ",
+      " CCCCC ",
+      " CCCCC ",
+      " CCCCC ",
+      " CCCCC ",
+      "       "
+    ]
+  ]
+}

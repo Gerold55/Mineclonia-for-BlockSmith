@@ -1,0 +1,253 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.mcl_hopper_minecart",
+    "texture_width": 64,
+    "texture_height": 96
+   },
+   "bones": [
+    {
+     "name": "floor",
+     "pivot": [
+      0,
+      3,
+      0
+     ],
+     "rotation": [
+      90,
+      90,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -10,
+        -5,
+        2
+       ],
+       "size": [
+        20,
+        16,
+        2
+       ],
+       "uv": [
+        0,
+        10
+       ]
+      }
+     ]
+    },
+    {
+     "name": "left",
+     "pivot": [
+      -7,
+      6,
+      0
+     ],
+     "rotation": [
+      0,
+      90,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -15,
+        2,
+        -1
+       ],
+       "size": [
+        16,
+        8,
+        2
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "right",
+     "pivot": [
+      7,
+      6,
+      0
+     ],
+     "rotation": [
+      0,
+      -90,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1,
+        2,
+        -1
+       ],
+       "size": [
+        16,
+        8,
+        2
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "front",
+     "pivot": [
+      0,
+      6,
+      -9
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -8,
+        2,
+        -10
+       ],
+       "size": [
+        16,
+        8,
+        2
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "back",
+     "pivot": [
+      0,
+      6,
+      9
+     ],
+     "rotation": [
+      0,
+      180,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -8,
+        2,
+        8
+       ],
+       "size": [
+        16,
+        8,
+        2
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "load",
+     "pivot": [
+      0,
+      4,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -6,
+        4,
+        -6
+       ],
+       "size": [
+        12,
+        9,
+        12
+       ],
+       "uv": {
+        "north": {
+         "uv": [
+          0,
+          32
+         ],
+         "uv_size": [
+          16,
+          16
+         ]
+        },
+        "south": {
+         "uv": [
+          0,
+          32
+         ],
+         "uv_size": [
+          16,
+          16
+         ]
+        },
+        "east": {
+         "uv": [
+          0,
+          32
+         ],
+         "uv_size": [
+          16,
+          16
+         ]
+        },
+        "west": {
+         "uv": [
+          0,
+          32
+         ],
+         "uv_size": [
+          16,
+          16
+         ]
+        },
+        "up": {
+         "uv": [
+          16,
+          32
+         ],
+         "uv_size": [
+          16,
+          16
+         ]
+        },
+        "down": {
+         "uv": [
+          32,
+          32
+         ],
+         "uv_size": [
+          16,
+          16
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,257 @@
+{
+ "mix": {
+  "mossy_mix": {
+   "blocks": {
+    "cobble": 1,
+    "mossy_cobble": 1
+   }
+  },
+  "maybe_vine": {
+   "blocks": {
+    "vine": 3,
+    "keep": 7
+   },
+   "only_into_air": true
+  }
+ },
+ "loot": {
+  "temple": {
+   "rolls": [
+    2,
+    6
+   ],
+   "items": [
+    {
+     "item": "enchanted_book",
+     "weight": 3,
+     "count": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "diamond",
+     "weight": 3,
+     "count": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "iron_ingot",
+     "weight": 10,
+     "count": [
+      1,
+      5
+     ]
+    },
+    {
+     "item": "gold_ingot",
+     "weight": 15,
+     "count": [
+      2,
+      7
+     ]
+    },
+    {
+     "item": "emerald",
+     "weight": 2,
+     "count": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "bone",
+     "weight": 25,
+     "count": [
+      4,
+      6
+     ]
+    },
+    {
+     "item": "rotten_flesh",
+     "weight": 16,
+     "count": [
+      3,
+      7
+     ]
+    }
+   ]
+  },
+  "igloo": {
+   "rolls": [
+    2,
+    6
+   ],
+   "items": [
+    {
+     "item": "apple",
+     "weight": 15,
+     "count": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "coal",
+     "weight": 15,
+     "count": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "gold_nugget",
+     "weight": 10,
+     "count": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "stone_axe",
+     "weight": 2,
+     "count": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "rotten_flesh",
+     "weight": 10,
+     "count": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "emerald",
+     "weight": 1,
+     "count": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "wheat",
+     "weight": 10,
+     "count": [
+      2,
+      3
+     ]
+    },
+    {
+     "item": "golden_apple",
+     "weight": 8,
+     "count": [
+      1,
+      1
+     ]
+    }
+   ]
+  }
+ },
+ "structures": [
+  {
+   "name": "desert_pyramid",
+   "file": "desert_pyramid.json",
+   "group": "temple",
+   "biomes": [
+    "desert",
+    "desert_hills",
+    "desert_m"
+   ],
+   "spacing": 512,
+   "chance": 1.0,
+   "below": 14,
+   "ground": "lowest",
+   "flat": 9,
+   "size_check": 8,
+   "loot": "temple",
+   "clear": 6
+  },
+  {
+   "name": "jungle_temple",
+   "file": "jungle_temple.json",
+   "group": "temple",
+   "biomes": [
+    "jungle",
+    "jungle_hills",
+    "jungle_m"
+   ],
+   "spacing": 512,
+   "chance": 1.0,
+   "below": 5,
+   "ground": "door",
+   "flat": 6,
+   "size_check": 8,
+   "loot": "temple",
+   "clear": 8
+  },
+  {
+   "name": "desert_well",
+   "file": "desert_well.json",
+   "biomes": [
+    "desert",
+    "desert_m"
+   ],
+   "spacing": 176,
+   "chance": 0.3,
+   "below": 1,
+   "ground": "lowest",
+   "flat": 1,
+   "size_check": 2,
+   "rotate": false
+  },
+  {
+   "name": "witch_hut",
+   "file": "witch_hut.json",
+   "biomes": [
+    "swamp",
+    "swamp_m"
+   ],
+   "spacing": 256,
+   "chance": 0.7,
+   "below": 2,
+   "ground": "water",
+   "wet": true,
+   "flat": 5,
+   "size_check": 3,
+   "clear": 3
+  },
+  {
+   "name": "igloo",
+   "file": "igloo.json",
+   "group": "igloo",
+   "biomes": [
+    "snowy_plains",
+    "cold_taiga"
+   ],
+   "spacing": 384,
+   "chance": 0.45,
+   "below": 1,
+   "ground": "door",
+   "flat": 3,
+   "size_check": 4,
+   "clear": 3
+  },
+  {
+   "name": "igloo_basement",
+   "file": "igloo_basement.json",
+   "group": "igloo",
+   "biomes": [
+    "snowy_plains",
+    "cold_taiga"
+   ],
+   "spacing": 384,
+   "chance": 0.45,
+   "below": 7,
+   "ground": "door",
+   "flat": 3,
+   "size_check": 4,
+   "clear": 3,
+   "loot": "igloo"
+  }
+ ]
+}

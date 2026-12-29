@@ -1,0 +1,1 @@
+{"textures": {"t": "mcl_glazed_terracotta_light_gray"}, "elements": [{"from": [0, 0, 0], "to": [16, 16, 16], "faces": {"north": {"texture": "#t"}, "south": {"texture": "#t"}, "east": {"texture": "#t"}, "west": {"texture": "#t"}, "up": {"texture": "#t"}, "down": {"texture": "#t"}}}]}

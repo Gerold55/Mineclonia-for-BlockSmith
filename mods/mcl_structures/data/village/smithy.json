@@ -1,0 +1,58 @@
+{
+  "format": "blocksmith:layers",
+  "palette": {
+    "C": "cobble",
+    "f": "oak_fence",
+    "P": "planks",
+    "D": {"block": "door_bottom", "facing": "back"},
+    "E": {"block": "door_top", "facing": "back"},
+    "G": "glass_pane",
+    "t": "torch",
+    "H": {"block": "chest", "facing": "left"},
+    "F": "furnace",
+    "V": "lava",
+    "i": "iron_bars"
+  },
+  "layers": [
+    [
+      "CCCCCCCCC",
+      "CCCCCCCCC",
+      "CCCCCVVCC",
+      "CCCCCVVCC",
+      "CCCCCCCCC",
+      "CCCCCCCCC"
+    ],
+    [
+      "CCDC    f",
+      "C   Pii  ",
+      "C   P  i ",
+      "C   P  i ",
+      "Ct HP FF ",
+      "CCCCPCCCC"
+    ],
+    [
+      "CGEG    f",
+      "C   P    ",
+      "C   P    ",
+      "C   P    ",
+      "C   P    ",
+      "CCCCPCCCC"
+    ],
+    [
+      "CCCC    f",
+      "C   P    ",
+      "C   P    ",
+      "C   P    ",
+      "C   P    ",
+      "CCCCPCCCC"
+    ],
+    [
+      "CCCCCCCCC",
+      "CCCCCCCCC",
+      "CCCCCCCCC",
+      "CCCCCCCCC",
+      "CCCCCCCCC",
+      "CCCCCCCCC"
+    ]
+  ]
+}

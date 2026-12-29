@@ -1,0 +1,28 @@
+{
+  "format": "blocksmith:layers",
+  "palette": {
+    "f": "oak_fence",
+    "P": "planks",
+    "t": "torch"
+  },
+  "layers": [
+    [
+      " "
+    ],
+    [
+      "f"
+    ],
+    [
+      "f"
+    ],
+    [
+      "f"
+    ],
+    [
+      "P"
+    ],
+    [
+      "t"
+    ]
+  ]
+}

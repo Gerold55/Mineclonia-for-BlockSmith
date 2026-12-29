@@ -1,0 +1,92 @@
+{
+ "format": "blocksmith:layers",
+ "palette": {
+  "o": "log",
+  "p": "spruce_planks",
+  "g": "glass_pane",
+  "c": "cauldron",
+  "t": "crafting_table",
+  "m": "flower_pot",
+  "w": "witch_floor",
+  ".": "air"
+ },
+ "layers": [
+  [
+   "       ",
+   "       ",
+   " o   o ",
+   "       ",
+   "       ",
+   "       ",
+   "       ",
+   " o   o ",
+   "       "
+  ],
+  [
+   "       ",
+   "       ",
+   " o   o ",
+   "       ",
+   "       ",
+   "       ",
+   "       ",
+   " o   o ",
+   "       "
+  ],
+  [
+   "ppppppp",
+   "ppppppp",
+   "ppppppp",
+   "ppppppp",
+   "ppppppp",
+   "pppwppp",
+   "ppppppp",
+   "ppppppp",
+   "ppppppp"
+  ],
+  [
+   ".......",
+   ".m.....",
+   ".op.po.",
+   ".p...p.",
+   ".p...p.",
+   ".p...p.",
+   ".pc.tp.",
+   ".opppo.",
+   "......."
+  ],
+  [
+   ".......",
+   ".......",
+   ".o...o.",
+   ".p...p.",
+   ".......",
+   ".......",
+   ".p...p.",
+   ".op.po.",
+   "......."
+  ],
+  [
+   ".......",
+   ".......",
+   ".opppo.",
+   ".p...p.",
+   ".p...p.",
+   ".p...p.",
+   ".p...p.",
+   ".opppo.",
+   "......."
+  ],
+  [
+   "ppppppp",
+   "ppppppp",
+   "ppppppp",
+   "ppppppp",
+   "ppppppp",
+   "ppppppp",
+   "ppppppp",
+   "ppppppp",
+   "ppppppp"
+  ]
+ ]
+}

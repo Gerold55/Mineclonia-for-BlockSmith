@@ -1,0 +1,1 @@
+{"textures": {"r": "mcl_rail_ew"}, "elements": [{"from": [0, 0.5, 0], "to": [16, 1, 16], "faces": {"up": {"texture": "#r", "uv": [0, 16, 16, 0]}, "down": {"texture": "#r", "uv": [0, 0, 16, 16]}}}]}

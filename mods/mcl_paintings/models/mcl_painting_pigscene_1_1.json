@@ -1,0 +1,1 @@
+{"textures": {"pic": "mcl_painting_pigscene_1_1", "edge": "mcl_painting_edge"}, "elements": [{"from": [0, 0, 15], "to": [16, 16, 16], "faces": {"north": {"texture": "#pic", "uv": [16, 0, 0, 16]}, "south": {"texture": "#edge"}, "east": {"texture": "#edge"}, "west": {"texture": "#edge"}, "up": {"texture": "#edge"}, "down": {"texture": "#edge"}}}]}

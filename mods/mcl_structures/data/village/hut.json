@@ -1,0 +1,58 @@
+{
+  "format": "blocksmith:layers",
+  "palette": {
+    "C": "cobble",
+    "P": "planks",
+    ".": "air",
+    "L": "log",
+    "D": {"block": "door_bottom", "facing": "back"},
+    "E": {"block": "door_top", "facing": "back"},
+    "G": "glass_pane",
+    "t": "torch",
+    "W": "crafting_table"
+  },
+  "layers": [
+    [
+      "CCCCC",
+      "CCCCC",
+      "CCCCC",
+      "CCCCC",
+      "CCCCC"
+    ],
+    [
+      "LPDPL",
+      "P...P",
+      "P...P",
+      "Pt.WP",
+      "LPPPL"
+    ],
+    [
+      "LPEPL",
+      "P...P",
+      "G...G",
+      "P...P",
+      "LPGPL"
+    ],
+    [
+      "LPPPL",
+      "P...P",
+      "P...P",
+      "P...P",
+      "LPPPL"
+    ],
+    [
+      "PPPPP",
+      "PPPPP",
+      "PPPPP",
+      "PPPPP",
+      "PPPPP"
+    ],
+    [
+      "     ",
+      " CCC ",
+      " CCC ",
+      " CCC ",
+      "     "
+    ]
+  ]
+}

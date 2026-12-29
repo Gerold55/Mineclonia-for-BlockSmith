@@ -1,0 +1,1 @@
+{"textures": {"r": "mcl_activator_rail"}, "elements": [{"from": [0, 8.5, -3.3], "to": [16, 9, 19.3], "rotation": {"origin": [8, 9, 8], "axis": "x", "angle": 45}, "faces": {"up": {"texture": "#r", "uv": [0, 16, 16, 0]}, "down": {"texture": "#r", "uv": [0, 0, 16, 16]}}}]}

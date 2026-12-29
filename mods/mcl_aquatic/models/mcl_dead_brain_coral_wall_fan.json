@@ -1,0 +1,1 @@
+{"textures": {"t": "mcl_dead_brain_coral_fan"}, "elements": [{"from": [0, 8, 2], "to": [16, 8.05, 16], "faces": {"up": {"texture": "#t"}, "down": {"texture": "#t"}}}]}

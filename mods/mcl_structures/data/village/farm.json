@@ -1,0 +1,33 @@
+{
+  "format": "blocksmith:layers",
+  "palette": {
+    "L": "log",
+    "m": "farmland",
+    "~": "water",
+    "w": "wheat_random"
+  },
+  "layers": [
+    [
+      "LLLLLLL",
+      "Lmm~mmL",
+      "Lmm~mmL",
+      "Lmm~mmL",
+      "Lmm~mmL",
+      "Lmm~mmL",
+      "Lmm~mmL",
+      "Lmm~mmL",
+      "LLLLLLL"
+    ],
+    [
+      "       ",
+      " ww ww ",
+      " ww ww ",
+      " ww ww ",
+      " ww ww ",
+      " ww ww ",
+      " ww ww ",
+      " ww ww ",
+      "       "
+    ]
+  ]
+}
