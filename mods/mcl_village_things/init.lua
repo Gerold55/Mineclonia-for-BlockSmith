@@ -89,7 +89,7 @@ local posts = { { 0, 14, 0, 16, 16, 16 } }
 engine.register_block("scaffolding", 0, 1, 1, tex("scaffolding_side"), nil, { description = "Scaffolding",
     model = "models/mcl_scaffolding.json", hardness = 0, platform = true, collision_box = posts })
 mcl.shaped("scaffolding", 6, { "bsb", "b b", "b b" }, { b = "bamboo", s = "string" })
-furnaces.register_fuel("scaffolding", 2.5)
+furnaces.register_fuel("scaffolding", 20)          -- (1.15: two items' worth)
 local REACH = 6
 local function stands(x, y, z)
     local below = get(x, y - 1, z)
@@ -186,7 +186,10 @@ local function ring(x, y, z)
 end
 mcl.ring_bell = ring
 function mcl.world_cmd.ring(who, x, y, z)
-    if get(x, y, z):sub(1, 4) == "bell" and mcl.near(who, x + 0.5, y + 0.5, z + 0.5) then ring(x, y, z) end
+    if get(x, y, z):sub(1, 4) == "bell" and mcl.near(who, x + 0.5, y + 0.5, z + 0.5) then
+        ring(x, y, z)
+        if mcl.stat then mcl.stat(who, "bell_rung") end
+    end
 end
 for _, name in ipairs({ "bell", "bell_wall", "bell_ceiling" }) do
     mcl.redstone_triggers[name] = ring
@@ -223,8 +226,12 @@ local function show(x, y, z, i, item)
     e.dodge_projectile = function() return true end
     shown[k] = e
 end
+-- (1.16) the soul campfire is a campfire too: blue, twice as hot, and it leaves soul soil
+local FIRES = { campfire = true, soul_campfire = true }
+local OUT = { campfire_out = "campfire", soul_campfire_out = "soul_campfire" }
+mcl.campfires = FIRES
 function mcl.world_cmd.campfire(who, x, y, z, item)
-    if get(x, y, z) ~= "campfire" or not COOKS[item] or not mcl.near(who, x + 0.5, y + 0.5, z + 0.5) then return end
+    if not (FIRES[get(x, y, z)] or OUT[get(x, y, z)]) or not COOKS[item] or not mcl.near(who, x + 0.5, y + 0.5, z + 0.5) then return end
     local v = values(x, y, z)
     for i = 1, 4 do
         if not v["item" .. i] then
@@ -232,6 +239,7 @@ function mcl.world_cmd.campfire(who, x, y, z, item)
             keep(x, y, z, v)
             show(x, y, z, i, item)
             take(who, item)
+            if mcl.stat then mcl.stat(who, "campfire") end
             return
         end
     end
@@ -245,12 +253,12 @@ end
 function mcl.world_cmd.campfire_out(who, x, y, z, how)
     local name = get(x, y, z)
     if not mcl.near(who, x + 0.5, y + 0.5, z + 0.5) then return end
-    if how == "light" and name == "campfire_out" then
-        engine.set_block(x, y, z, "campfire")
+    if how == "light" and OUT[name] then
+        engine.set_block(x, y, z, OUT[name])
         mcl.sound("fire_flint_and_steel", { x + 0.5, y + 0.5, z + 0.5 }, 0.8)
-    elseif how == "douse" and name == "campfire" then
+    elseif how == "douse" and FIRES[name] then
         spill(x, y, z, values(x, y, z))
-        engine.set_block(x, y, z, "campfire_out")
+        engine.set_block(x, y, z, name .. "_out")
         mcl.sound("fire_extinguish_flame", { x + 0.5, y + 0.5, z + 0.5 }, 0.8)
     end
 end
@@ -261,6 +269,10 @@ clicks.campfire = function(x, y, z, held, sneaking, repeated)
     return false
 end
 clicks.campfire_out = function(x, y, z, held, sneaking, repeated)
+    if COOKS[held] and not sneaking then                         -- (1.16: laid on it, to cook once it is lit)
+        if not repeated then mcl.ask_world("campfire", x, y, z, held) end
+        return true
+    end
     if held ~= "flint_and_steel" then return false end
     if not repeated then
         mcl.ask_world("campfire_out", x, y, z, "light")
@@ -268,11 +280,12 @@ clicks.campfire_out = function(x, y, z, held, sneaking, repeated)
     end
     return true
 end
-engine.register_abm({ label = "campfire burns", nodenames = { "campfire" }, interval = 1, chance = 1,
-    action = function(x, y, z)
+clicks.soul_campfire, clicks.soul_campfire_out = clicks.campfire, clicks.campfire_out
+engine.register_abm({ label = "campfire burns", nodenames = { "campfire", "soul_campfire" }, interval = 1, chance = 1,
+    action = function(x, y, z, kind)
         if get(x, y + 1, z) == "water" then
             spill(x, y, z, values(x, y, z))
-            engine.set_block(x, y, z, "campfire_out")
+            engine.set_block(x, y, z, (kind or get(x, y, z)) .. "_out")
             return
         end
         local v, changed = values(x, y, z), false
@@ -302,11 +315,13 @@ function mcl.game_cmd.campfire_smoke(x, y, z, signal)        -- over hay it make
 end
 local previous_broken = on_block_broken
 function on_block_broken(x, y, z, block, meta, player, ...)
-    if (block == "campfire" or block == "campfire_out") and mcl.authority() then
+    if (FIRES[block] or OUT[block]) and mcl.authority() then
         local v = engine.get_block_data(x, y, z)
         spill(x, y, z, type(v) == "table" and v.values or {})
         keep(x, y, z, nil)
-        if not mcl.player_creative(player) then pop("charcoal", 2, x, y, z) end
+        if not mcl.player_creative(player) then
+            if block:find("^soul_") then pop("soul_soil", 1, x, y, z) else pop("charcoal", 2, x, y, z) end
+        end
     end
     if previous_broken then return previous_broken(x, y, z, block, meta, player, ...) end
 end
@@ -378,17 +393,14 @@ function on_update(dt, ...)
             timer.hurt = timer.hurt - dt
             if slow and stage > 0 and moved and timer.hurt <= 0 then timer.hurt = 0.5; mcl.damage(1, "You were pricked to death") end
             local under = get(floor(x), floor(y - 0.1), floor(z))
-            if (under == "campfire" or get(floor(x), floor(y + 0.1), floor(z)) == "campfire") and timer.hurt <= 0 then
-                timer.hurt = 0.5; mcl.damage(1, "You went up in flames")
+            local here = get(floor(x), floor(y + 0.1), floor(z))
+            if (FIRES[under] or FIRES[here]) and timer.hurt <= 0 then
+                timer.hurt = 0.5; mcl.damage((under == "soul_campfire" or here == "soul_campfire") and 2 or 1, "You went up in flames")
             end
         end
     end
     if previous_update then return previous_update(dt, ...) end
 end
-
--- ---- the jigsaw block: the piece villages are joined with (only given by command) ----
-engine.register_block("jigsaw", 1, 1, 1, { top = tex("jigsaw_top"), bottom = tex("jigsaw_bottom"), sides = tex("jigsaw_side") }, nil,
-    { description = "Jigsaw Block", hardness = -1, in_creative = false })
 
 mcl.creative_add("Functional Blocks", { "scaffolding", "lantern", "bell", "campfire" })
 mcl.creative_add("Natural Blocks", { "bamboo" })

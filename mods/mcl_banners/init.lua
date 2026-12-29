@@ -85,15 +85,15 @@ mcl.special_recipes[#mcl.special_recipes + 1] = function(grid, size, metas)
 end
 
 -- ---- 1.14: the loom ----
-for _, p in ipairs({ "globe", "thing" }) do number[p] = #PATTERNS + 1; PATTERNS[#PATTERNS + 1] = p end
+for _, p in ipairs({ "globe", "thing", "snout" }) do number[p] = #PATTERNS + 1; PATTERNS[#PATTERNS + 1] = p end
 mcl.loom_patterns = {}
 for _, p in ipairs(PATTERNS) do
-    if p ~= "base" and p ~= "creeper" and p ~= "skull" and p ~= "flower" and p ~= "globe" and p ~= "thing" then
+    if p ~= "base" and p ~= "creeper" and p ~= "skull" and p ~= "flower" and p ~= "globe" and p ~= "thing" and p ~= "snout" then
         mcl.loom_patterns[#mcl.loom_patterns + 1] = p
     end
 end
 mcl.banner_pattern_items = {}            -- item -> the pattern it lets the loom weave (the item is kept)
-for p, words in pairs({ creeper = "Creeper Charge", skull = "Skull Charge", flower = "Flower Charge", globe = "Globe", thing = "Thing" }) do
+for p, words in pairs({ creeper = "Creeper Charge", skull = "Skull Charge", flower = "Flower Charge", globe = "Globe", thing = "Thing", snout = "Snout" }) do
     local item = p .. "_banner_pattern"
     mcl.item(item, words .. " Banner Pattern", "mcl_" .. item .. ".png")
     mcl.stack_size[item] = 1
@@ -103,7 +103,7 @@ for item, from in pairs({ creeper = "creeper_head", skull = "wither_skeleton_sku
     mcl.shapeless(item .. "_banner_pattern", 1, { "paper", from })
 end
 registry.on_mods_loaded(function()
-    mcl.creative_add("Ingredients", { "creeper_banner_pattern", "skull_banner_pattern", "flower_banner_pattern", "globe_banner_pattern", "thing_banner_pattern" })
+    mcl.creative_add("Ingredients", { "creeper_banner_pattern", "skull_banner_pattern", "flower_banner_pattern", "globe_banner_pattern", "thing_banner_pattern", "snout_banner_pattern" })
 end)
 -- a banner's data with one more layer (nil: it has all it can take)
 function mcl.banner_add(meta, pattern, colour)

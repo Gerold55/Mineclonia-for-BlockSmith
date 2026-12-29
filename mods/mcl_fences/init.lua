@@ -14,7 +14,7 @@ local function fence(name, planks, wood, description)
         selection_box = { 0.375, 0, 0.375, 0.625, 1, 0.625 }, collision_box = true, collision_height = 1.5, selection_arms = true,
     })
     mcl.shaped(name, 3, { "psp", "psp" }, { p = planks, s = "stick" })
-    furnaces.register_fuel(name, 15)
+    if not (name:find("crimson") or name:find("warped")) then furnaces.register_fuel(name, 15) end      -- (1.16: Nether wood is no fuel)
 end
 
 fence("oak_fence", "planks", "oak", "Oak Fence")
@@ -24,3 +24,6 @@ fence("spruce_fence", "spruce_planks", "spruce", "Spruce Fence")
 fence("jungle_fence", "jungle_planks", "jungle", "Jungle Fence")
 fence("acacia_fence", "acacia_planks", "acacia", "Acacia Fence")
 fence("dark_oak_fence", "dark_oak_planks", "dark_oak", "Dark Oak Fence")
+-- (1.16) the Nether's two woods
+fence("crimson_fence", "crimson_planks", "crimson", "Crimson Fence")
+fence("warped_fence", "warped_planks", "warped", "Warped Fence")

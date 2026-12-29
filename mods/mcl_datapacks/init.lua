@@ -40,8 +40,8 @@ local function parse(file)
     return t
 end
 local function index()
-    local out = { functions = {}, tags = { blocks = {}, items = {}, functions = {} }, recipes = {}, loot = {}, names = {},
-                  advancements = {}, structures = {} }
+    local out = { functions = {}, tags = { blocks = {}, items = {}, functions = {}, entity_types = {} }, recipes = {}, loot = {}, names = {},
+                  advancements = {}, structures = {}, predicates = {} }
     local off, seen = disabled(), {}
     local files = engine.list_world_data and engine.list_world_data("datapacks") or {}
     table.sort(files)
@@ -51,11 +51,13 @@ local function index()
             if not seen[pack] then seen[pack] = true; out.names[#out.names + 1] = pack end
             if not off[pack] then
                 local fn = rest:match("^functions/(.+)%.mcfunction$")
-                local kind, tag = rest:match("^tags/(%a+)/(.+)%.json$")
+                local kind, tag = rest:match("^tags/([%a_]+)/(.+)%.json$")
                 local recipe = rest:match("^recipes/(.+)%.json$")
                 local table_ = rest:match("^loot_tables/(.+)%.json$")
                 local adv, shape = rest:match("^advancements/(.+)%.json$"), rest:match("^structures/(.+)%.nbt$")
-                if adv then out.advancements[space .. ":" .. adv] = f
+                local predicate = rest:match("^predicates/(.+)%.json$")          -- (1.15)
+                if predicate then out.predicates[space .. ":" .. predicate] = f
+                elseif adv then out.advancements[space .. ":" .. adv] = f
                 elseif shape then out.structures[space .. ":" .. shape] = f
                 elseif fn then out.functions[space .. ":" .. fn] = f
                 elseif kind and out.tags[kind] then
@@ -78,12 +80,46 @@ local function data()
     return packs
 end
 mcl.datapack_function = function(name) return data().functions[name] end
+-- (1.15) a data pack's predicate: one condition, or a list that must all hold
+mcl.datapack_predicate = function(id)
+    id = tostring(id)
+    local f = data().predicates[id:find(":") and id or "minecraft:" .. id]
+    return f and parse(f) or nil
+end
 
 -- ---- tags: the packs' and a few of Minecraft's own ----
 local BUILTIN = { logs = { "^log$", "_log$", "_wood$", "^stripped_" }, planks = { "planks$" }, wool = { "^wool" },
     saplings = { "sapling$" }, leaves = { "leaves$" }, sand = { "^sand$", "^red_sand$" }, stone_bricks = { "stonebrick$" },
     doors = { "^door", "_door$" }, buttons = { "button" }, slabs = { "^slab_" }, stairs = { "^stairs_" },
-    carpets = { "carpet" }, anvil = { "anvil$" }, fences = { "^fence$", "_fence$" } }
+    carpets = { "carpet" }, anvil = { "anvil$" }, fences = { "^fence$", "_fence$" },
+    -- (1.15)
+    beehives = { "^bee_nest", "^beehive" }, bee_growables = { "^wheat_%d", "^carrots_%d", "^potatoes_%d", "^beetroots_%d", "stem", "sweet_berry_bush" },
+    crops = { "^wheat_%d", "^carrots_%d", "^potatoes_%d", "^beetroots_%d", "stem" },
+    flowers = { "^dandelion$", "^poppy$", "^blue_orchid$", "^allium$", "^azure_bluet$", "_tulip$", "^oxeye_daisy$", "^cornflower$",
+                "^lily_of_the_valley$", "^wither_rose$", "^sunflower", "^lilac", "^rose_bush", "^peony" },
+    tall_flowers = { "^sunflower", "^lilac", "^rose_bush", "^peony" }, shulker_boxes = { "shulker_box$" },
+    portals = { "portal$", "^end_gateway" }, lectern_books = { "^written_book$", "^writable_book$" },
+    -- (1.16)
+    beacon_base_blocks = { "^diamond_block$", "^emerald_block$", "^gold_block$", "^iron_block$", "^netherite_block$" },
+    beacon_payment_items = { "^diamond$", "^emerald$", "^gold_ingot$", "^iron_ingot$", "^netherite_ingot$" },
+    campfires = { "campfire" }, climbable = { "^ladder", "^scaffolding", "vine" }, fire = { "^fire$", "^soul_fire$" },
+    fence_gates = { "fence_gate" }, crimson_stems = { "^crimson_stem", "^crimson_hyphae", "^stripped_crimson_[sh]" },
+    warped_stems = { "^warped_stem", "^warped_hyphae", "^stripped_warped_[sh]" }, creeper_drop_music_discs = { "^music_disc_[^p]" },
+    furnace_materials = { "^cobble$", "^blackstone$" }, stone_tool_materials = { "^cobble$", "^blackstone$" },
+    gold_ores = { "^gold_ore$", "^nether_gold_ore$" }, nylium = { "_nylium$" }, wart_blocks = { "wart_block$" },
+    guarded_by_piglins = { "^chest", "^trapped_chest", "^ender_chest", "^barrel", "shulker_box$", "^gold_block$", "gold_ore$", "^gilded_blackstone$" },
+    hoglin_repellents = { "^nether_portal", "^portal", "^respawn_anchor", "^warped_fungus$" },
+    piglin_repellents = { "^soul_campfire", "^soul_fire", "^soul_lantern", "^soul_torch" },
+    piglin_loved = { "^gold", "^golden_", "gold_ore$", "^gilded_blackstone$", "^light_weighted_pressure_plate", "^bell", "^glistering_melon", "^enchanted_golden_apple$", "^clock$" },
+    pressure_plates = { "pressure_plate" }, stone_pressure_plates = { "^stone_pressure_plate", "^polished_blackstone_pressure_plate" },
+    soul_fire_base_blocks = { "^soul_sand$", "^soul_soil$" }, soul_speed_blocks = { "^soul_sand$", "^soul_soil$" },
+    wither_summon_base_blocks = { "^soul_sand$", "^soul_soil$" }, strider_warm_blocks = { "^lava" },
+    infiniburn_overworld = { "^netherrack$", "^magma_block$" }, infiniburn_nether = { "^netherrack$", "^magma_block$" },
+    infiniburn_end = { "^netherrack$", "^magma_block$", "^bedrock$" }, unstable_bottom_center = { "fence_gate" },
+    wall_post_override = { "torch", "sign", "banner", "pressure_plate", "^tripwire" }, prevent_mob_spawning_inside = { "rail" },
+    logs_that_burn = { "^log$", "^oak_log", "^spruce_", "^birch_log", "^jungle_log", "^acacia_log", "^dark_oak_log" },
+    non_flammable_wood = { "^crimson_", "^warped_", "^stripped_crimson_", "^stripped_warped_" },
+    impact_projectiles = { "arrow$", "egg$", "fireball$", "snowball$", "trident$", "skull$" } }
 local function tagged(kind, id, name, depth)
     id = id:find(":") and id or "minecraft:" .. id
     local list = data().tags[kind][id]
@@ -101,6 +137,21 @@ local function tagged(kind, id, name, depth)
     return false
 end
 mcl.tagged = tagged
+-- (1.15) tags of creatures and things: "arrows", "beehive_inhabitors" and the packs' own
+local ENTITY_TAGS = { arrows = { "arrow", "spectral_arrow" }, beehive_inhabitors = { "bee" },
+    skeletons = { "skeleton", "stray", "wither_skeleton" },
+    raiders = { "evoker", "pillager", "ravager", "vindicator", "illusioner", "witch" } }
+function mcl.entity_tagged(id, name, depth)
+    id = tostring(id):gsub("^#", "")
+    id = id:find(":") and id or "minecraft:" .. id
+    local list = data().tags.entity_types[id] or ENTITY_TAGS[id:match("^minecraft:(.+)$") or ""] or {}
+    for _, v in ipairs(list) do
+        if v:sub(1, 1) == "#" then
+            if (depth or 0) < 8 and mcl.entity_tagged(v, name, (depth or 0) + 1) then return true end
+        elseif (v:gsub("^minecraft:", ""):gsub("^mcl:", "")) == name then return true end
+    end
+    return false
+end
 local function members(id)                        -- the names in a tag (for recipes)
     local out, have = {}, {}
     local function add(n) if not have[n] and exists(n) then have[n] = true; out[#out + 1] = n end end
@@ -119,6 +170,7 @@ end
 
 -- ---- recipes ----
 local function add_recipe(r)
+    local kind = tostring(r.type):gsub("^minecraft:", "")        -- (packs write it either way)
     local result = r.result
     local out = known(type(result) == "table" and result.item or result)
     local count = type(result) == "table" and tonumber(result.count) or 1
@@ -131,7 +183,7 @@ local function add_recipe(r)
         local n = known(i.item)
         return exists(n) and { n } or nil
     end
-    if r.type == "smelting" then
+    if kind == "smelting" then
         local from = choices(r.ingredient)
         if not from then return false, "unknown ingredient" end
         for _, n in ipairs(from) do
@@ -139,7 +191,16 @@ local function add_recipe(r)
         end
         return true
     end
-    if r.type == "crafting_shaped" then
+    if kind == "smithing" then                                  -- (1.16: at the smithing table)
+        local base, addition = choices(r.base), choices(r.addition)
+        if not base or not addition then return false, "unknown ingredient" end
+        mcl.pack_smithing = mcl.pack_smithing or {}
+        for _, b in ipairs(base) do
+            for _, a in ipairs(addition) do mcl.pack_smithing[b .. "+" .. a] = out end
+        end
+        return true
+    end
+    if kind == "crafting_shaped" then
         local key, tagkey, list = {}, nil, { false }
         for c, i in pairs(r.key or {}) do
             local m = choices(i)
@@ -153,7 +214,7 @@ local function add_recipe(r)
         end
         return true
     end
-    if r.type == "crafting_shapeless" then
+    if kind == "crafting_shapeless" then
         local need = {}
         for _, i in ipairs(r.ingredients or {}) do
             local m = choices(i)
@@ -172,6 +233,9 @@ local function range(v)
     return v and floor(v) or nil
 end
 local function add_loot(id, t)
+    mcl.loot_raw = mcl.loot_raw or {}
+    mcl.loot_raw[id] = t                                   -- (1.14: mcl_loot114 reads the whole format)
+    mcl.loot_known = known
     local pools = {}
     for _, p in ipairs(t.pools or {}) do
         local entries = {}
@@ -223,11 +287,13 @@ local function restore()
 end
 local function apply()
     restore()
+    mcl.loot_raw, mcl.loot_replaced = {}, {}
     local d = data()
     mcl.datapack_apply_advancements(d, parse)
     local list = {}
     for _, f in ipairs(d.recipes) do local r = parse(f); if r then list[#list + 1] = r end end
     for id, f in pairs(d.loot) do local t = parse(f); if t then add_loot(id, t) end end
+    if mcl.loot_applied then mcl.loot_applied() end
     if #list > 0 then
         apply_recipes(list)
         engine.set_shared("datapacks.recipes", json.encode(list))
@@ -279,11 +345,12 @@ function COMMANDS.datapack(a)
     for n in pairs(off) do list[#list + 1] = n end
     mcl.keep_shared("datapacks.disabled", table.concat(list, ","))
     packs = nil
-    return true, (what == "disable" and "Disabled " or "Enabled ") .. name .. " (/reload to apply its recipes and loot)"
+    return true, (what == "disable" and "Disabling" or "Enabling") .. " data pack " .. name .. " (/reload to apply its recipes and loot)"
 end
 
 -- ---- ^ coordinates: to the left, up and forward of where you face ----
 local function facing_of(at)
+    if at.yaw then return math.rad(at.yaw), math.rad(at.pitch or 0) end   -- (/execute facing, rotated)
     local yaw, pitch
     if at.self and at.self.e and at.self.e.get_yaw then yaw, pitch = at.self.e:get_yaw(), 0 end
     if at.who then
@@ -311,7 +378,7 @@ local function localise(words, at)
 end
 local run = mcl.run_command
 function mcl.run_command(text, at)
-    if tostring(text):find("^", 1, true) then
+    if tostring(text):find("^", 1, true) and not tostring(text):find("^%s*/?execute%s") then
         local words = {}
         for w in tostring(text):gmatch("%S+") do words[#words + 1] = w end
         text = table.concat(localise(words, at), " ")
@@ -555,6 +622,7 @@ local function set_entity(e, patch)
 end
 
 mcl.apply_entity_nbt = set_entity
+mcl.known_name = known
 local function slots(x, y, z)
     local c = containers.at(x, y, z)
     local n = c:size("main")
@@ -702,6 +770,8 @@ function COMMANDS.data(a, at)
     return true, changed == 1 and ("Modified entity data of " .. first.label) or ("Modified data of " .. changed .. " entities")
 end
 
+mcl.block_nbt, mcl.set_block_nbt = block_nbt, set_block_nbt
+
 -- ---- /bossbar ----
 local COLOURS = { white = { 1, 1, 1 }, pink = { 0.93, 0.35, 0.72 }, red = { 0.86, 0.2, 0.2 }, green = { 0.3, 0.85, 0.2 },
     blue = { 0.2, 0.6, 0.95 }, yellow = { 0.93, 0.85, 0.2 }, purple = { 0.6, 0.25, 0.9 } }
@@ -814,6 +884,17 @@ local function criterion(c)
     elseif t == "used_totem" then return "dp_totem", {}
     elseif t == "bred_animals" then local k = q.child or q.parent; return "dp_bred", { entity = k and k.type and plain(k.type) }
     elseif t == "tame_animal" then return "dp_tame", {}
+    -- (1.16)
+    elseif t == "player_generates_container_loot" then
+        return "dp_loot", { list = q.loot_table and plain(q.loot_table):gsub("^chests/", "") or nil }
+    elseif t == "item_used_on_block" then
+        local b = q.location and q.location.block
+        return "dp_use_on", { item = item_of(q.item), block = type(b) == "table" and item_of(b.blocks and b.blocks[1] or b.block) or nil }
+    elseif t == "player_interacted_with_entity" or t == "thrown_item_picked_up_by_entity" then
+        local e = q.entity
+        if type(e) == "table" and e[1] then e = e[1].predicate end
+        return t == "player_interacted_with_entity" and "dp_interact" or "dp_thrown",
+            { item = item_of(q.item), entity = type(e) == "table" and e.type and plain(e.type) or nil }
     end
     return "never", {}, t ~= "impossible" and t or nil
 end
@@ -832,6 +913,10 @@ advancements.register_trigger("dp_tick", function() return true end)
 advancements.register_trigger("dp_sleep", function() return true end)
 advancements.register_trigger("dp_totem", function() return true end)
 advancements.register_trigger("dp_tame", function() return true end)
+advancements.register_trigger("dp_loot", function(c, d) return c.list == nil or tostring(d.list):find(c.list, 1, true) ~= nil end)
+advancements.register_trigger("dp_use_on", function(c, d) return same(c.item, d.item) and same(c.block, d.block) end)
+advancements.register_trigger("dp_interact", function(c, d) return same(c.item, d.item) and same(c.entity, d.entity) end)
+advancements.register_trigger("dp_thrown", function(c, d) return same(c.item, d.item) and same(c.entity, d.entity) end)
 advancements.register_trigger("dp_eat", function(c, d) return same(c.item, d.item) end)
 advancements.register_trigger("dp_place", function(c, d) return same(c.block, d.block) end)
 advancements.register_trigger("dp_kill", function(c, d) return same(c.entity, d.entity) end)
@@ -947,6 +1032,24 @@ if sleep then function mcl.world_cmd.sleep(who, ...) deed(who, "dp_sleep") retur
 local totem = mcl.world_cmd.totem_used
 if totem then function mcl.world_cmd.totem_used(who, ...) deed(who, "dp_totem") return totem(who, ...) end end
 if mcl.on_tamed then mcl.on_tamed[#mcl.on_tamed + 1] = function(p) deed(p, "dp_tame") end end
+mcl.on_loot_opened = mcl.on_loot_opened or {}
+mcl.on_loot_opened[#mcl.on_loot_opened + 1] = function(p, list) deed(p, "dp_loot", { list = tostring(list) }) end
+function mcl.world_cmd.dp_use_on(who, item, block) deed(who, "dp_use_on", { item = tostring(item), block = tostring(block) }) end
+local use_on = on_right_click_block
+function on_right_click_block(x, y, z, block, held, sneaking, repeat_click, ...)
+    if not repeat_click and (engine.get_shared("datapacks.advancements") or ""):find("item_used_on_block", 1, true) then
+        mcl.ask_world("dp_use_on", held or "", block)
+    end
+    if use_on then return use_on(x, y, z, block, held, sneaking, repeat_click, ...) end
+    return false
+end
+registry.on_mods_loaded(function()                                     -- (what a piglin took up off the ground)
+    local barter = mcl.on_barter
+    function mcl.on_barter(who, piglin, item, ...)
+        deed(who, "dp_thrown", { item = tostring(item or "gold_ingot"), entity = "piglin" })
+        if barter then return barter(who, piglin, item, ...) end
+    end
+end)
 if mcl.on_bred then mcl.on_bred[#mcl.on_bred + 1] = function(p, kind) deed(p, "dp_bred", { entity = plain(kind):match("^[^|]+") }) end end
 local hooked
 local function hook_kills()
@@ -955,6 +1058,13 @@ local function hook_kills()
     for name, def in pairs(entities._defs) do
         local kind = name:match("^mcl:(.+)$")
         if kind then
+            local interact = def.on_right_click
+            if interact then
+                def.on_right_click = function(self, player, item, ...)
+                    deed(player, "dp_interact", { item = tostring(item or ""), entity = kind })
+                    return interact(self, player, item, ...)
+                end
+            end
             local death = def.on_death
             def.on_death = function(self, killer, ...)
                 local keep
@@ -1135,50 +1245,6 @@ function mcl.datapack_fill(s, ox, oy, oz)
 end
 
 -- typed in the chat
--- 1.14's /loot: "loot give <players> loot <table>", "loot spawn <x> <y> <z> loot <table>", and "... mine <x> <y> <z>"
-function COMMANDS.loot(a, at)
-    local function coord(w, base)
-        local rel = tostring(w):match("^~(.*)$")
-        if rel then return base + (tonumber(rel) or 0) end
-        return tonumber(w)
-    end
-    local i, who, x, y, z = 3, nil, nil, nil, nil
-    if a[1] == "give" then
-        who = mcl.select_players(a[2] or "", at)
-        if #who == 0 and a[2] then for _, p in ipairs(entities.get_players()) do if p.name == a[2] then who = { p } end end end
-        if #who == 0 then return false, "nobody matched" end
-    elseif a[1] == "spawn" then
-        x, y, z = coord(a[2], at[1]), coord(a[3], at[2]), coord(a[4], at[3])
-        if not (x and y and z) then return false, "loot spawn <x> <y> <z> loot|mine ..." end
-        i = 5
-    else
-        return false, "loot give <players>|spawn <x> <y> <z>  then  loot <table>|mine <x> <y> <z>"
-    end
-    local stacks = {}
-    if a[i] == "loot" and a[i + 1] then
-        local name = a[i + 1]:find(":") and a[i + 1] or ("mcl:" .. a[i + 1])
-        stacks = loot.roll(name) or (not name:find("chests/") and loot.roll((name:gsub("^mcl:", "mcl:chests/"))))
-        if not stacks then return false, "no such loot table: " .. a[i + 1] end
-    elseif a[i] == "mine" then
-        local mx, my, mz = coord(a[i + 1], at[1]), coord(a[i + 2], at[2]), coord(a[i + 3], at[3])
-        if not (mx and my and mz) then return false, "mine <x> <y> <z>" end
-        local block = engine.get_block_name(math.floor(mx), math.floor(my), math.floor(mz))
-        local def = registry and registry.get_block and registry.get_block(block)
-        local item = def and def.drops or block
-        if item ~= "" and item ~= "air" then stacks = { { item = item, count = 1 } } end
-    else
-        return false, "loot <table> or mine <x> <y> <z>"
-    end
-    local n = 0
-    for _, s in ipairs(stacks) do
-        local count = tonumber(s.count) or 1
-        if who then for _, p in ipairs(who) do mcl.tell(p.name, "give", s.item, count) end
-        else engine.drop_item(s.item, count, x + 0.5, y + 0.5, z + 0.5) end
-        n = n + count
-    end
-    return true, "Dropped " .. n .. " item(s)"
-end
-
 local OURS = { data = true, bossbar = true, datapack = true, teleport = true, loot = true }
 for n in pairs(OURS) do
     if chat and chat.register_command then

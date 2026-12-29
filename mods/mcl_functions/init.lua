@@ -24,7 +24,7 @@ local function read(name)
     if not text then cache[name] = false return false end
     local lines = {}
     for line in text:gmatch("[^\r\n]+") do
-        line = line:match("^%s*(.-)%s*$"):gsub("^/", "")
+        local line = line:match("^%s*(.-)%s*$"):gsub("^/", "")    -- (Lua 5.5: the loop's own name can't be given a new value)
         if line ~= "" and line:sub(1, 1) ~= "#" then lines[#lines + 1] = line end
     end
     cache[name] = lines
@@ -85,19 +85,26 @@ end
 -- 1.14's /schedule: "schedule function <name> <time>[t|s|d]" and "schedule clear <name>"
 local later, elapsed = {}, 0
 function commands.schedule(words, at)
-    if words[1] == "clear" then
-        local had = later[words[2] or ""] ~= nil
-        later[words[2] or ""] = nil
-        return had, had and ("Removed schedule '" .. words[2] .. "'") or "nothing scheduled by that name"
+    if words[1] == "clear" then                               -- (1.15: says how many went)
+        local n = 0
+        for i = #later, 1, -1 do
+            if later[i].name == words[2] then table.remove(later, i) n = n + 1 end
+        end
+        return n > 0, n > 0 and ("Removed " .. n .. " schedule(s) with id " .. words[2]) or "nothing scheduled by that name"
     end
     local name, when = words[2], words[3] or ""
     local n, unit = when:match("^([%d%.]+)([tsd]?)$")
     if words[1] ~= "function" or not name or not tonumber(n) then
-        return false, "schedule function <name> <time>[t|s|d]  or  schedule clear <name>"
+        return false, "schedule function <name> <time>[t|s|d] [append|replace]  or  schedule clear <name>"
     end
     local day = sky.get_day_length and sky.get_day_length() or 1200
     local seconds = tonumber(n) * (unit == "s" and 1 or unit == "d" and day or 0.05)
-    later[name] = { left = seconds, at = { at[1], at[2], at[3] } }
+    local mode = words[4] or "replace"                        -- (1.15: append keeps the ones already waiting)
+    if mode ~= "append" and mode ~= "replace" then return false, "append or replace" end
+    if mode == "replace" then
+        for i = #later, 1, -1 do if later[i].name == name then table.remove(later, i) end end
+    end
+    later[#later + 1] = { name = name, left = seconds, at = { at[1], at[2], at[3] } }
     return true, "Scheduled function '" .. name .. "' in " .. when
 end
 do
@@ -106,11 +113,12 @@ do
         if tick then tick(dt, ...) end
         if not next(later) or not mcl.authority() then return end
         local due
-        for name, s in pairs(later) do
-            s.left = s.left - (dt or 0)
-            if s.left <= 0 then due = due or {} due[#due + 1] = { name, s.at } end
+        for _, s in ipairs(later) do s.left = s.left - (dt or 0) end
+        for i = #later, 1, -1 do
+            local s = later[i]
+            if s.left <= 0 then due = due or {} table.insert(due, 1, { s.name, s.at }) table.remove(later, i) end
         end
-        for _, d in ipairs(due or {}) do later[d[1]] = nil call(d[1], d[2]) end
+        for _, d in ipairs(due or {}) do call(d[1], d[2]) end
     end
 end
 
@@ -144,7 +152,7 @@ function mcl.world_cmd.run_function(who, text)
     for _, p in ipairs(entities.get_players()) do
         if p.name == who then
             local _, said = mcl.run_command(tostring(text), { p.x, p.y, p.z, who = who })
-            mcl.tell(who, "say", "[@] " .. (said or ""))
+            mcl.tell(who, "say", said or "")
         end
     end
 end

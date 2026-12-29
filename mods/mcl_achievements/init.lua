@@ -207,16 +207,20 @@ local function mob_kills()
 end
 
 local GENERAL = {        -- in the order of their names, as Minecraft lists them
-    { "cake", "Cake Slices Eaten" }, { "opened:chest", "Chests Opened" }, { "opened:table", "Crafting Table Uses" },
+    { "opened:barrel", "Barrels Opened" }, { "bell_rung", "Bells Rung" }, { "cake", "Cake Slices Eaten" }, { "opened:chest", "Chests Opened" }, { "opened:table", "Crafting Table Uses" },
     { "damage_dealt", "Damage Dealt", points }, { "damage_taken", "Damage Taken", points },
     { "disc", "Discs Played" }, { "opened:dispenser", "Dispensers Searched" },
     { "boat", "Distance by Boat", distance }, { "cart", "Distance by Minecart", distance },
     { "pig", "Distance by Pig", distance }, { "sneaked", "Distance Crouched", distance },
     { "flown", "Distance Flown", distance }, { "sprinted", "Distance Sprinted", distance },
     { "walked", "Distance Walked", distance }, { "fish_caught", "Fish Caught" }, { "opened:furnace", "Furnaces Used" },
+    { "opened:blast_furnace", "Interactions with Blast Furnace" }, { "campfire", "Interactions with Campfire" },
+    { "opened:cartography_table", "Interactions with Cartography Table" }, { "lectern", "Interactions with Lectern" },
+    { "opened:anvil", "Interactions with Anvil" }, { "opened:grindstone", "Interactions with Grindstone" }, { "opened:loom", "Interactions with Loom" }, { "opened:smoker", "Interactions with Smoker" },
+    { "opened:stonecutter", "Interactions with Stonecutter" },
     { "dropped", "Items Dropped" }, { "jumps", "Jumps" }, { "mob_kills", "Mob Kills" },
     { "note_played", "Note Blocks Played" }, { "note_tuned", "Note Blocks Tuned" }, { "deaths", "Number of Deaths" },
-    { "since_death", "Since Last Death", duration }, { "talked_villager", "Talked to Villagers" },
+    { "raid_trigger", "Raids Triggered" }, { "raid_win", "Raids Won" }, { "since_death", "Since Last Death", duration }, { "talked_villager", "Talked to Villagers" },
     { "time", "Time Played", duration }, { "slept", "Times Slept in a Bed" }, { "traded", "Traded with Villagers" },
 }
 local COLUMNS = { { "mined:", "Mined" }, { "broken:", "Broken" }, { "crafted:", "Crafted" },
@@ -225,7 +229,7 @@ local MOBS = { { "chicken", "Chicken" }, { "cow", "Cow" }, { "creeper", "Creeper
                { "pig", "Pig" }, { "sheep", "Sheep" }, { "skeleton", "Skeleton" }, { "slime", "Slime", "A slime got you" },
                { "spider", "Spider", "A spider got you" }, { "squid", "Squid" }, { "wolf", "Wolf", "A wolf got you" },
                { "zombie", "Zombie", "A zombie got you" },
-               { "zombie_pigman", "Zombie Pigman", "A zombie pigman got you" } }
+               { "zombie_pigman", "Zombified Piglin", "A zombified piglin got you" } }
 
 local function item_name(n)
     local ok, d = pcall(engine.get_block_description, n)

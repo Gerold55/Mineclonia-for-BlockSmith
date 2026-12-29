@@ -385,7 +385,7 @@ end
 -- (1.10) Detect: the box between the corner blocks that carry the same name (this block counts as one)
 local function detect(x, y, z, t)
     local x1, y1, z1, x2, y2, z2, found = x, y, z, x, y, z, 0
-    for dx = -32, 32 do for dy = -32, 32 do for dz = -32, 32 do
+    for dx = -48, 48 do for dy = -48, 48 do for dz = -48, 48 do
         if engine.get_block_name(x + dx, y + dy, z + dz) == "structure_block_corner" then
             if tostring(containers.at(x + dx, y + dy, z + dz):get("sname") or "") == t.sname then
                 found = found + 1
@@ -396,7 +396,7 @@ local function detect(x, y, z, t)
     end end end
     if found == 0 then return "No corner block is named " .. t.sname end
     local w, h, d = x2 - x1 - 1, y2 - y1 - 1, z2 - z1 - 1
-    if w < 1 or h < 1 or d < 1 or w > 32 or h > 32 or d > 32 then return "The corners make no box of 1 to 32 a side" end
+    if w < 1 or h < 1 or d < 1 or w > 48 or h > 48 or d > 48 then return "The corners make no box of 1 to 48 a side" end
     t.x, t.y, t.z = tostring(x1 + 1 - x), tostring(y1 + 1 - y), tostring(z1 + 1 - z)
     t.w, t.h, t.d = tostring(w), tostring(h), tostring(d)
     return "Size found from " .. found .. " corner(s)"
@@ -453,7 +453,7 @@ function mcl.world_cmd.structure(who, x, y, z, what, text)
         elseif LABEL[k] then
             local n = math.floor(tonumber(value) or tonumber(t[k]))
             local big = k == "w" or k == "h" or k == "d"
-            t[k] = tostring(math.max(big and 1 or -32, math.min(32, n)))
+            t[k] = tostring(math.max(big and 1 or -48, math.min(48, n)))       -- (1.16: up to 48)
         end
     end
     local said = ""

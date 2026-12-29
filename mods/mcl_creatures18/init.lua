@@ -432,6 +432,7 @@ for name, chances in pairs({ ["mcl:guardian"] = { fish = 0.4, prismarine_crystal
             if not mcl.rule or mcl.rule("doMobLoot") then
                 local x, y, z = self:get_pos()
                 for item, c in pairs(chances) do
+                    local item = item                            -- (Lua 5.5: a loop's own name can't be given a new value)
                     if item == "fish" and (self.was_alight or mcl.is_alight and mcl.is_alight(self.id)) then item = "cooked_fish" end
                     if math.random() < c then engine.drop_item(item, 1, x, y + 0.4, z) end
                 end

@@ -69,7 +69,7 @@ block("sea_lantern", "mcl_sea_lantern.png", { description = "Sea Lantern", hardn
     light_color = "#cfeee6", animation = { frame_time = 0.5 }, drops = { { "prismarine_crystals", 2, 3 } } })
 mcl.shaped("prismarine", 1, { "ss", "ss" }, { s = "prismarine_shard" })
 mcl.shaped("prismarine_bricks", 1, { "sss", "sss", "sss" }, { s = "prismarine_shard" })
-mcl.shaped("dark_prismarine", 1, { "sss", "sks", "sss" }, { s = "prismarine_shard", k = "ink_sac" })
+mcl.shaped("dark_prismarine", 1, { "sss", "sks", "sss" }, { s = "prismarine_shard", k = "black_dye" })
 mcl.shaped("sea_lantern", 1, { "scs", "ccc", "scs" }, { s = "prismarine_shard", c = "prismarine_crystals" })
 
 -- ---- sponges drink, and are then wet until smelted ----

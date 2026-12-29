@@ -7,11 +7,11 @@ local speed_of = {}                                        -- item -> swings a s
 if engine.set_attack_speed then
     engine.set_attack_speed("", 4)
     local SPEED = {
-        sword   = { wooden = 1.6, stone = 1.6, iron = 1.6, golden = 1.6, gold = 1.6, diamond = 1.6 },
-        axe     = { wooden = 0.8, stone = 0.8, iron = 0.9, golden = 1.0, gold = 1.0, diamond = 1.0 },
-        pickaxe = { wooden = 1.2, stone = 1.2, iron = 1.2, gold = 1.2, diamond = 1.2 },
-        shovel  = { wooden = 1.0, stone = 1.0, iron = 1.0, gold = 1.0, diamond = 1.0 },
-        hoe     = { wooden = 1.0, stone = 2.0, iron = 3.0, gold = 1.0, diamond = 4.0 },
+        sword   = { wooden = 1.6, stone = 1.6, iron = 1.6, golden = 1.6, gold = 1.6, diamond = 1.6, netherite = 1.6 },
+        axe     = { wooden = 0.8, stone = 0.8, iron = 0.9, golden = 1.0, gold = 1.0, diamond = 1.0, netherite = 1.0 },
+        pickaxe = { wooden = 1.2, stone = 1.2, iron = 1.2, gold = 1.2, diamond = 1.2, netherite = 1.2 },
+        shovel  = { wooden = 1.0, stone = 1.0, iron = 1.0, gold = 1.0, diamond = 1.0, netherite = 1.0 },
+        hoe     = { wooden = 1.0, stone = 2.0, iron = 3.0, gold = 1.0, diamond = 4.0, netherite = 4.0 },
     }
     for kind, speeds in pairs(SPEED) do
         for material, speed in pairs(speeds) do
@@ -23,9 +23,9 @@ end
 
 -- what 1.9 adds to each tool's old damage (axes hit much harder, hoes no longer do)
 local ADD = {
-    wooden_axe = 4, stone_axe = 5, iron_axe = 4, gold_axe = 4, diamond_axe = 3,
-    wooden_shovel = 1.5, stone_shovel = 1.5, iron_shovel = 1.5, gold_shovel = 1.5, diamond_shovel = 1.5,
-    stone_hoe = -1, iron_hoe = -2, diamond_hoe = -3,
+    wooden_axe = 4, stone_axe = 5, iron_axe = 4, gold_axe = 4, diamond_axe = 3, netherite_axe = 3,
+    wooden_shovel = 1.5, stone_shovel = 1.5, iron_shovel = 1.5, gold_shovel = 1.5, diamond_shovel = 1.5, netherite_shovel = 1.5,
+    stone_hoe = -1, iron_hoe = -2, diamond_hoe = -3, netherite_hoe = -4,
 }
 local function short(item) return (tostring(item or ""):gsub("^mcl:", "")) end
 local function scale(charge) charge = math.max(0, math.min(1, charge or 1)) return 0.2 + charge * charge * 0.8 end

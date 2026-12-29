@@ -18,6 +18,11 @@ end
 engine.register_item_use("fire_charge", function(pointed)
     local u, a = pointed.under, pointed.above
     if not u or not a or pointed.repeat_click or u.name == "tnt" then return false end
+    if u.name == "campfire_out" or u.name == "soul_campfire_out" then     -- (1.15, 1.16)
+        mcl.ask_world("campfire_out", u.x, u.y, u.z, "light")
+        if not engine.is_creative() then mcl.tell(engine.get_player_name(), "use_held", "fire_charge") end
+        return true
+    end
     if engine.get_block_name(a.x, a.y, a.z) ~= "air" then return false end
     if not (mcl.light_portal and mcl.light_portal(a)) then engine.set_block(a.x, a.y, a.z, "fire") end
     mcl.sound("fire_flint_and_steel", { a.x + 0.5, a.y + 0.5, a.z + 0.5 }, 0.8)
@@ -37,6 +42,12 @@ ranged.register_projectile("mcl:fire_charge", {
     on_hit_block = function(_, pos, info)
         local p = info.pos or pos
         local x, y, z = floor(p.x), floor(p.y), floor(p.z)
+        local hit = pos and engine.get_block_name(pos.x, pos.y, pos.z) or ""
+        if hit:find("campfire_out", 1, true) then engine.set_block(pos.x, pos.y, pos.z, (hit:gsub("_out$", ""))) return end
+        for dy = 0, -1, -1 do                                  -- (1.15: a campfire it hits is lit)
+            local n = engine.get_block_name(x, y + dy, z)
+            if n:find("campfire_out", 1, true) then engine.set_block(x, y + dy, z, (n:gsub("_out$", ""))) return end
+        end
         if not light(x, y, z) then light(x, y + 1, z) end
     end,
 })

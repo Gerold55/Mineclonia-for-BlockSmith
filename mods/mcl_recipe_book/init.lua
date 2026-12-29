@@ -93,6 +93,7 @@ local function lock(name)
     return true
 end
 function mcl.recipe_unlocked(name) return unlocked[name] == true end
+mcl.restored[#mcl.restored + 1] = load          -- (a guest's book arrives from the host)
 
 function mcl.recipe_allowed(out)          -- doLimitedCrafting: only what you have unlocked
     if engine.get_shared("gamerule.doLimitedCrafting") ~= "true" or creative() then return true end

@@ -22,7 +22,7 @@ local KINDS = {
     { "villager", "Villager" },
     { "wolf", "Wolf" },
     { "zombie", "Zombie" },
-    { "zombie_pigman", "Zombie Pigman" },
+    { "zombie_pigman", "Zombified Piglin" },
 }
 
 local known, names = {}, {}

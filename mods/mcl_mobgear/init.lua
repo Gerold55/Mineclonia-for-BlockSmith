@@ -21,7 +21,7 @@ end
 
 -- extra damage a held weapon does (a sword's 4 and its tier, and so on)
 local KIND = { sword = 4, axe = 3, pickaxe = 2, shovel = 1 }
-local TIER = { wooden = 0, stone = 1, iron = 2, diamond = 3, gold = 0 }
+local TIER = { wooden = 0, stone = 1, iron = 2, diamond = 3, gold = 0, netherite = 4 }
 function mcl.gear.weapon_damage(item)
     local tier, kind = tostring(base(item) or ""):match("^(%a+)_(%a+)$")
     if not KIND[kind or ""] or not TIER[tier] then return 0 end

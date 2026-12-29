@@ -273,7 +273,7 @@ local function drop(x, y, z)
         if not insert(box, item, meta, d[2] < 0 and "above" or "side") then return end
     else
         engine.drop_item((meta or "") ~= "" and item .. "|" .. meta or item, 1,
-            x + 0.5 + d[1] * 0.75, y + 0.45 + d[2] * 0.75, z + 0.5 + d[3] * 0.75, d[1] * 4, d[2] * 4 + 1, d[3] * 4, 0.6)
+            x + 0.5 + d[1] * 0.75, y + 0.45 + d[2] * 0.75, z + 0.5 + d[3] * 0.75, d[1] * 4, d[2] * 4 + 1, d[3] * 4, 0)
         mcl.sound("default_place_node_metal", mid, 0.7, 1.2)
     end
     if count > 1 then c:set_stack("main", i, item, count - 1, meta) else c:set_stack("main", i) end

@@ -127,8 +127,8 @@ end
 dimensions.register(NETHER, {
     generate_chunk = generate,
     has_skylight = false, has_ceiling = true, ultrawarm = true, natural = false,
-    bed_works = false, coordinate_scale = 8, ambient_light = 0.55, logical_height = 120,
-    effects = "nether", fixed_time = 0.75, fog_color = "#3a0c08", terrain_version = 3,
+    bed_works = false, coordinate_scale = 8, ambient_light = 0.48, logical_height = 120,
+    effects = "nether", fixed_time = 0.75, fog_color = "#3a0c08", terrain_version = 4,
 })
 
 -- ---- the way there ----
@@ -388,7 +388,8 @@ entities.register("mcl:ghast", {
     end,
 })
 entities.register_spawn({ name = "mcl:ghast", on = { "netherrack", "soul_sand" }, max_light = 15, when = "any",
-    chance = 0.04, group = { 1, 1 }, max_nearby = 1, dimensions = { NETHER } })
+    chance = 0.04, group = { 1, 1 }, max_nearby = 1, dimensions = { NETHER },
+    can_spawn = function(x, _, z) return not mcl.nether_biome or not mcl.nether_biome(x, z):find("forest") end })
 
 -- ---- zombie pigmen: leave you be, unless one of them is hit ----
 local ANGRY_FOR, HEARD = 30, 24
@@ -400,12 +401,13 @@ entities.register("mcl:zombie_pigman", mcl.gear.setup({
     drops = { { "cooked_porkchop", 0, 2 }, { "gold_nugget", 0, 1 } },
     bone_names = { head = "head", body = "body", arm_right = "arm0", arm_left = "arm1", leg_right = "leg0", leg_left = "leg1" },
     on_spawn = function(self) self.anger, self.cooldown, self.wait = 0, 0, math.random() * 4 end,
-    on_punch = function(self)
+    on_punch = function(self, who)
         voice(self, "mobs_mc_zombiepig_hurt")
         local x, y, z = self:get_pos()
         for _, e in ipairs(entities.in_radius(x, y, z, HEARD, "mcl:zombie_pigman")) do
             if (e.anger or 0) <= 0 then voice(e, "mobs_mc_zombiepig_war_cry", 0.7) end
             e.anger = ANGRY_FOR + math.random() * 10
+            if type(who) == "string" then e.foe = who end     -- (1.16: it is that player they are after)
         end
     end,
     on_death = function(self) voice(self, "mobs_mc_zombiepig_death") end,
@@ -416,13 +418,22 @@ entities.register("mcl:zombie_pigman", mcl.gear.setup({
         if self.quiet <= 0 then self.quiet = 10 + math.random() * 20; voice(self, "mobs_mc_zombiepig_random", 0.6) end
         local x, y, z = self:get_pos()
         local name, px, py, pz = entities.nearest_player(x, y, z, 32)
+        -- (1.16) only whoever struck one of them, unless the universalAnger rule says everyone; a foe who has died
+        -- (and so is suddenly far away) is forgiven, unless forgiveDeadPlayers says not
+        if self.foe and engine.get_shared("gamerule.universalAnger") ~= "true" then
+            name = nil
+            for _, p in ipairs(entities.get_players()) do
+                if p.name == self.foe and self:distance_to(p.x, p.y, p.z) < 40 then name, px, py, pz = p.name, p.x, p.y, p.z end
+            end
+            if not name and engine.get_shared("gamerule.forgiveDeadPlayers") ~= "false" then self.anger, self.foe = 0, nil end
+        end
         if self.anger > 0 and name then
             if self:distance_to(px, py, pz) < 1.6 then
                 self:stop()
                 self:look_at(px, pz)
                 if self.cooldown <= 0 then
                     self.cooldown = 1
-                    entities.damage_player(name, 5 + math.max(0, mcl.gear.weapon_damage(self.data.gear and self.data.gear.hand) - 4), "A zombie pigman got you", self.id)
+                    entities.damage_player(name, 5 + math.max(0, mcl.gear.weapon_damage(self.data.gear and self.data.gear.hand) - 4), "A zombified piglin got you", self.id)
                 end
             else
                 self:go_to(px, py, pz, self.data.baby and 4.8 or 3.2)
@@ -446,7 +457,11 @@ entities.register("mcl:zombie_pigman", mcl.gear.setup({
     end,
 }, { no_hand = true }))            -- (its golden sword is part of the model)
 entities.register_spawn({ name = "mcl:zombie_pigman", on = { "netherrack", "soul_sand", "gravel" }, max_light = 15,
-    when = "any", chance = 0.2, group = { 2, 4 }, max_nearby = 6, dimensions = { NETHER } })
+    when = "any", chance = 0.2, group = { 2, 4 }, max_nearby = 6, dimensions = { NETHER },
+    can_spawn = function(x, _, z)
+        local b = mcl.nether_biome and mcl.nether_biome(x, z)
+        return not b or b == "nether_wastes" or b == "crimson_forest"
+    end })
 
 mcl.summonable.ghast, mcl.summonable.zombie_pigman = 3, 1
 local previous_chat = on_chat_command
@@ -469,6 +484,10 @@ function on_update(dt, ...)
         local x, y, z = engine.get_player_position()
         local on = engine.get_block_name(math.floor(x), math.floor(y - 0.2), math.floor(z)) == "soul_sand"
         local slime = engine.get_block_name(math.floor(x), math.floor(y - 0.2), math.floor(z)) == "slime_block"   -- (1.8)
+        if on and mcl.armor and mcl.armor.slot then                -- (1.16: Soul Speed boots don't sink)
+            local boots = mcl.armor.slot(4).get()
+            if boots and (enchantments.read(boots.meta or "").soul_speed or 0) > 0 then on = false end
+        end
         on = on or slime
         if on ~= slowed then
             slowed = on
@@ -531,7 +550,11 @@ entities.register("mcl:magma_cube", {
     end,
 })
 entities.register_spawn({ name = "mcl:magma_cube", on = { "netherrack", "soul_sand", "gravel", "nether_bricks" },
-    max_light = 15, when = "any", chance = 0.08, group = { 1, 1 }, max_nearby = 3, dimensions = { NETHER } })     -- (1.10: twice as often)
+    max_light = 15, when = "any", chance = 0.08, group = { 1, 1 }, max_nearby = 3, dimensions = { NETHER },
+    can_spawn = function(x, _, z)
+        local b = mcl.nether_biome and mcl.nether_biome(x, z)
+        return not b or b == "nether_wastes" or b == "basalt_deltas"
+    end })     -- (1.10: twice as often)
 mcl.summonable.magma_cube = 1
 local previous_cube_chat = on_chat_command
 function on_chat_command(text, ...)
@@ -544,6 +567,7 @@ end
 if fog and fog.set_veil and events then
     local veiled = false
     events.on("update", function()
+        if mcl.nether_biome then return end                 -- (1.16: each biome has its own, mcl_netherworld)
         local there = engine.is_in_game() and mcl.in_nether()
         if there and not veiled then fog.set_veil(12, 80, 0.23, 0.05, 0.03, 0.9) veiled = true
         elseif veiled and not there then fog.clear_veil() veiled = false end

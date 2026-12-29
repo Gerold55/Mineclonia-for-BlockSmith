@@ -81,22 +81,76 @@ local COLOURS = { red = { 1, 0.35, 0.35 }, dark_red = { 0.66, 0, 0 }, gold = { 1
     green = { 0.35, 1, 0.35 }, dark_green = { 0, 0.66, 0 }, aqua = { 0.35, 1, 1 }, blue = { 0.4, 0.4, 1 },
     light_purple = { 1, 0.35, 1 }, dark_purple = { 0.66, 0, 0.66 }, gray = { 0.66, 0.66, 0.66 },
     dark_gray = { 0.35, 0.35, 0.35 }, white = { 1, 1, 1 }, black = { 0, 0, 0 } }
-local function words(part, out)
-    if type(part) == "string" then out.text = out.text .. part return end
+-- the pieces of a message, each with the colour, click and hover it has or takes from the one around it
+local function colour(c)                           -- a name, or (1.16) "#rrggbb"
+    if type(c) ~= "string" then return nil end
+    local r, g, b = c:match("^#(%x%x)(%x%x)(%x%x)$")
+    if r then return { tonumber(r, 16) / 255, tonumber(g, 16) / 255, tonumber(b, 16) / 255 } end
+    return COLOURS[c]
+end
+local function pieces(part, from, who, out)
+    if type(part) == "string" or type(part) == "number" then
+        out[#out + 1] = { text = tostring(part), color = from.color, click = from.click, hover = from.hover }
+        return
+    end
     if type(part) ~= "table" then return end
-    if part.color and not out.color then out.color = COLOURS[part.color] end
-    if part.text then out.text = out.text .. tostring(part.text) end
-    for _, p in ipairs(part.extra or part) do words(p, out) end
+    if part[1] ~= nil then                     -- a list: the rest take after the first
+        local first = type(part[1]) == "table" and part[1] or nil
+        local like = first and { color = colour(first.color) or from.color, click = from.click, hover = from.hover } or from
+        for _, p in ipairs(part) do pieces(p, like, who, out) end
+        return
+    end
+    local click, hover = part.clickEvent, part.hoverEvent
+    local mine = { color = colour(part.color) or from.color, click = from.click, hover = from.hover }
+    if type(click) == "table" and click.value then mine.click = { action = tostring(click.action), value = tostring(click.value) } end
+    if type(hover) == "table" and hover.action == "show_text" then
+        local seen = {}
+        pieces(hover.value or hover.contents, {}, who, seen)
+        local text = ""
+        for _, p in ipairs(seen) do text = text .. p.text end
+        mine.hover = text
+    elseif type(hover) == "table" and hover.action == "show_item" then       -- (1.16's "contents")
+        local c = type(hover.contents) == "table" and hover.contents or { id = hover.contents }
+        local id = tostring(c.id or "air"):gsub("^minecraft:", "")
+        mine.hover = (engine.get_block_def and (engine.get_block_def(id) or {}).description or id)
+            .. (tonumber(c.count) and tonumber(c.count) > 1 and (" x" .. c.count) or "")
+    elseif type(hover) == "table" and hover.action == "show_entity" and type(hover.contents) == "table" then
+        local c = hover.contents
+        local kind = tostring(c.type or "entity"):gsub("^minecraft:", "")
+        mine.hover = (type(c.name) == "string" and c.name .. " - " or "") .. kind .. (c.id and (" - " .. tostring(c.id)) or "")
+    end
+    local text = part.text or part.translate
+    if part.selector and mcl.select_any then
+        local at = box_at or { mcl.player_pos(who) }
+        local names = {}
+        for _, p in ipairs(mcl.select_any(tostring(part.selector), { at[1] or 0, at[2] or 0, at[3] or 0, who = who ~= "" and who or nil })) do
+            names[#names + 1] = p.e and (p.e.data.name or p.name) or p.name
+        end
+        text = table.concat(names, ", ")
+    elseif type(part.score) == "table" and mcl.scoreboard then
+        local name = tostring(part.score.name or "")
+        if name == "@s" or name == "*" then name = who end
+        text = tostring(mcl.scoreboard.get(name, tostring(part.score.objective or "")) or "")
+    end
+    if text then out[#out + 1] = { text = tostring(text), color = mine.color, click = mine.click, hover = mine.hover } end
+    for _, p in ipairs(part.extra or {}) do pieces(p, mine, who, out) end
+end
+function mcl.game_cmd.rich(text)
+    local parts = json.decode(text)
+    if type(parts) ~= "table" then return end
+    if chat.send_parts then return chat.send_parts(parts) end
+    local all = ""
+    for _, p in ipairs(parts) do all = all .. p.text end
+    chat.send(all)
 end
 local function tellraw(who, target, raw)
     local ok, data = pcall(json.decode, raw)
     if not ok or data == nil then return tell(who, "That is not a JSON message") end
-    local out = { text = "" }
-    words(data, out)
-    local c = out.color or COLOURS.white
     for _, p in ipairs(entities.get_players()) do
         if target == "@a" or target == p.name or ((target == "@p" or target == "@s") and p.name == who) then
-            mcl.tell(p.name, "said", out.text, c[1], c[2], c[3])
+            local out = {}
+            pieces(data, { color = COLOURS.white }, p.name, out)
+            if #out > 0 then mcl.tell(p.name, "rich", json.encode(out)) end
         end
     end
 end

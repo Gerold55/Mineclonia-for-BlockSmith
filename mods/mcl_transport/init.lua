@@ -158,6 +158,26 @@ function mcl.lay_rail(x, y, z, default, fam)
     if mcl.redstone_update then mcl.redstone_update(x, y, z) end
 end
 
+-- Where three or four rails meet, redstone throws the points: without power the corner leans south or east,
+-- with power north or west.
+local points_were = {}
+local function junction(x, y, z)
+    local power = mcl.redstone_powered(x, y, z)
+    local key = x .. "," .. y .. "," .. z
+    if power == (points_were[key] or false) then return end
+    points_were[key] = power or nil
+    local has_rail = {}
+    local count = 0
+    for _, d in ipairs(ORDER) do if beside(x, y, z, d) then has_rail[d] = true count = count + 1 end end
+    if count < 3 then return end
+    local ns = has_rail[power and "n" or "s"] and (power and "n" or "s") or (has_rail.n and "n" or "s")
+    local ew = has_rail[power and "w" or "e"] and (power and "w" or "e") or (has_rail.w and "w" or "e")
+    set_rail(x, y, z, ns .. ew)
+end
+registry.on_mods_loaded(function()
+    for shape in pairs(SHAPES) do mcl.redstone_watch["rail_" .. shape] = junction end
+end)
+
 for _, item in ipairs({ "rail", "powered_rail", "detector_rail", "activator_rail" }) do
 engine.register_item_use(item, function(pointed)
     local a = pointed.above
@@ -307,7 +327,12 @@ end
 mcl.item("command_block_minecart", "Minecart with Command Block")
 mcl.stack_size.command_block_minecart = 1
 
-local MAX = 8
+local MAX = 8                      -- the fastest a cart travels (blocks a second)
+local MOMENTUM = 40                -- ...though it can be carrying more, which keeps it at that for longer
+-- Minecraft's numbers, per second: what a powered rail adds, what a slope pulls, and how much speed is kept each
+-- twentieth of a second with someone aboard and without
+local BOOST, SLOPE = 24, 3.125
+local KEEP_RIDDEN, KEEP_EMPTY = 0.997, 0.96
 local MOTOR = 3.5                  -- how fast a furnace cart drives (blocks a second)
 local FUEL = { coal = 180, charcoal = 180 }       -- seconds of driving
 local SLOTS = 27
@@ -351,17 +376,78 @@ end
 
 local function turn_round(c) c.from, c.to, c.t, c.v = c.to, c.from, 1 - c.t, -c.v end
 
+-- moves the cart along; true when it has run off the end of the line
 local function roll(c, dt)
     if c.v < 0 then turn_round(c) end
-    c.t = c.t + c.v * dt
+    c.t = c.t + math.min(c.v, MAX) * dt
     while c.t >= 1 do
         local nx, ny, nz, shape = joined(c[1], c[2], c[3], c.shape, c.to)
-        if not nx then c.t, c.v = 1, 0 return end          -- end of the line
+        if not nx then                                      -- end of the line
+            c.t = 1
+            local ax, ay, az = c[1] + DIR[c.to][1], c[2] + (high(c.shape, c.to) and 1 or 0), c[3] + DIR[c.to][2]
+            if c.v > 0.6 and not engine.is_opaque(ax, ay, az) then return true end
+            c.v = 0
+            return
+        end
         local from = BACK[c.to]
         local e = SHAPES[shape]
         c[1], c[2], c[3], c.shape = nx, ny, nz, shape
         c.from, c.to = from, e[1] == from and e[2] or e[1]
         c.t = c.t - 1
+    end
+end
+
+-- ---- off the rails ----
+-- A cart that has left the track flies on, falls, and slides to a stop. If it meets a rail again it takes to it.
+local function derail(self, vx, vy, vz)
+    local c = self.cart
+    self.free = { vx, vy, vz, left = c and (c[1] .. "," .. c[2] .. "," .. c[3]) }
+    self.cart, self.dir = nil, nil
+end
+
+local function free_step(self, dt)
+    local f = self.free
+    local x, y, z = self:get_pos()
+    if not x then return end
+    if y < -128 then riding.dismount_all(self) self:remove() return end
+    local cx, cy, cz = math.floor(x), math.floor(y), math.floor(z)
+    for _, ry in ipairs({ cy, cy - 1 }) do
+        if shape_at(cx, ry, cz) and f.left ~= cx .. "," .. ry .. "," .. cz and f[2] <= 0 and y - ry < 1.2 then
+            attach(self)
+            local c = self.cart
+            if c then
+                local ax, az = DIR[c.to][1] - DIR[c.from][1], DIR[c.to][2] - DIR[c.from][2]
+                local len = math.max(0.001, math.sqrt(ax * ax + az * az))
+                c.v = (f[1] * ax + f[3] * az) / len
+                self.free = nil
+                return
+            end
+        end
+    end
+    f[2] = math.max(-30, f[2] - 16 * dt)
+    local nx, ny, nz = x + f[1] * dt, y + f[2] * dt, z + f[3] * dt
+    local ahead = math.sqrt(f[1] * f[1] + f[3] * f[3])
+    if ahead > 0.01 and mcl.holds(math.floor(nx + f[1] / ahead * 0.45), math.floor(y + 0.2), math.floor(nz + f[3] / ahead * 0.45))
+       and not shape_at(math.floor(nx + f[1] / ahead * 0.45), math.floor(y + 0.2), math.floor(nz + f[3] / ahead * 0.45)) then
+        nx, nz, f[1], f[3] = x, z, 0, 0
+    end
+    if f[2] <= 0 and mcl.holds(math.floor(nx), math.floor(ny - 0.01), math.floor(nz)) then
+        ny, f[2] = math.floor(ny - 0.01) + 1, 0
+        local keep = 0.5 ^ (20 * dt)
+        f[1], f[3] = f[1] * keep, f[3] * keep
+        for _, p in ipairs(entities.get_players()) do            -- walking into it pushes it
+            local ox, oz = x - p.x, z - p.z
+            local d = math.sqrt(ox * ox + oz * oz)
+            if p.name ~= self.rider and math.abs(p.y - y) < 1.2 and d < 0.8 and d > 0.05 then f[1], f[3] = ox / d * 2, oz / d * 2 end
+        end
+    end
+    self:set_pos(nx, ny, nz)
+    if ahead > 0.5 then self:set_yaw(math.deg(math.atan(f[3], f[1]))) end
+    if self.rider then
+        self.mount_t = (self.mount_t or 0) + dt
+        local i = engine.player_input and engine.player_input(self.rider)
+        if i and self.mount_t > 0.5 and i.sneak then riding.dismount(self) return end
+        mcl.move_player(self.rider, nx, ny + 0.1, nz)
     end
 end
 
@@ -593,9 +679,10 @@ local function show_fire(self)
 end
 
 local function cart_step(self, dt)
+        if self.free then free_step(self, dt) return end
         local c = self.cart
         if not c or shape_at(c[1], c[2], c[3]) == nil then
-            if not attach(self) then break_cart(self) end     -- the rail went from under it
+            if not attach(self) then derail(self, 0, 0, 0) end     -- the rail went from under it: it drops
             return
         end
         c.shape = shape_at(c[1], c[2], c[3])
@@ -608,20 +695,19 @@ local function cart_step(self, dt)
         self.dir = { dx, dz }
 
         -- slopes pull, the track slows
-        if high(c.shape, c.to) then c.v = c.v - 5 * dt
-        elseif high(c.shape, c.from) then c.v = c.v + 5 * dt
-        else
-            local slow = (0.15 + 0.2 * math.abs(c.v)) * dt
-            c.v = c.v > 0 and math.max(0, c.v - slow) or math.min(0, c.v + slow)
+        if high(c.shape, c.to) then c.v = c.v - SLOPE * dt
+        elseif high(c.shape, c.from) then c.v = c.v + SLOPE * dt
         end
+        c.v = c.v * (self.rider and KEEP_RIDDEN or KEEP_EMPTY) ^ (20 * dt)
+        if math.abs(c.v) < 0.05 then c.v = 0 end
 
         local fam, lit = rail_at(c[1], c[2], c[3])
         if fam == "powered_rail" then
-            if not lit then                                     -- a brake
-                c.v = c.v * math.max(0, 1 - 8 * dt)
-                if math.abs(c.v) < 0.4 and not high(c.shape, c.to) and not high(c.shape, c.from) then c.v = 0 end
+            if not lit then                                     -- a brake: it stops a cart, and holds it on a slope
+                c.v = c.v * 0.5 ^ (20 * dt)
+                if math.abs(c.v) < 0.6 then c.v = 0 end
             elseif math.abs(c.v) > 0.05 then
-                c.v = c.v + (c.v > 0 and 10 or -10) * dt
+                c.v = c.v + (c.v > 0 and BOOST or -BOOST) * dt
             else                                                -- standing: away from a block at the end of the rail
                 local function walled(d) return engine.is_opaque(c[1] + DIR[d][1], c[2], c[3] + DIR[d][2]) end
                 if walled(c.from) and not walled(c.to) then c.v = 2
@@ -657,13 +743,19 @@ local function cart_step(self, dt)
         end
         bump(self, c, x, y, z, dx, dz, dt)
 
-        c.v = math.max(-MAX, math.min(MAX, c.v))
+        c.v = math.max(-MOMENTUM, math.min(MOMENTUM, c.v))
         if c.v ~= 0 then
-            roll(c, dt)
+            local off = roll(c, dt)
             local ex, ez
             x, y, z, ex, ez = place(self)       -- (which way the track runs here now: the other carts ask)
             local l = math.sqrt(ex * ex + ez * ez)
             if l > 0 then self.dir = { ex / l, ez / l } end
+            if off then
+                local speed = math.min(c.v, MAX)
+                local rise = high(c.shape, c.to) and speed or high(c.shape, c.from) and -speed or 0
+                derail(self, DIR[c.to][1] * speed, rise, DIR[c.to][2] * speed)
+                return
+            end
         end
         if self.rider then mcl.move_player(self.rider, x, y + 0.1, z) end
         if self.rider then                                        -- (1.8) a lit activator rail throws its rider off
@@ -671,6 +763,15 @@ local function cart_step(self, dt)
             if fam == "activator_rail" and lit then riding.dismount(self) end
         end
         load_step(self, c, dt, x, y, z)
+end
+
+-- A slow frame is taken in small steps, so a cart goes as far in a second however fast the game is drawing
+local function cart_steps(self, dt)
+    local left = math.min(dt, 0.5)
+    while left > 0.0001 and self:is_alive() do
+        cart_step(self, math.min(left, 0.05))
+        left = left - 0.05
+    end
 end
 
 local function cart(name, model, texture, on_right_click)
@@ -688,7 +789,7 @@ local function cart(name, model, texture, on_right_click)
             return true
         end,
         on_right_click = on_right_click,
-        on_step = cart_step,
+        on_step = cart_steps,
     })
 end
 

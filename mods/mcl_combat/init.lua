@@ -153,6 +153,7 @@ local MATERIALS = {
     { "iron",    "Iron",    "iron_ingot", { 2, 6, 5, 2 } },
     { "gold",    "Golden",  "gold_ingot", { 2, 5, 3, 1 } },
     { "diamond", "Diamond", "diamond",    { 3, 8, 6, 3 } },
+    { "netherite", "Netherite", nil,      { 3, 8, 6, 3 } },     -- (1.16: made at the smithing table)
 }
 local pieces = {}      -- item -> { part = 1..4, points, picture }
 for _, m in ipairs(MATERIALS) do
@@ -168,7 +169,7 @@ for _, m in ipairs(MATERIALS) do
 end
 
 -- how many hits a piece takes (Minecraft's durability)
-local TOUGH = { leather = 5, chainmail = 15, iron = 15, gold = 7, diamond = 33 }
+local TOUGH = { leather = 5, chainmail = 15, iron = 15, gold = 7, diamond = 33, netherite = 37 }
 local durability = {}
 for material, factor in pairs(TOUGH) do
     for i, part in ipairs(PARTS) do durability[material .. "_" .. part] = ({ 11, 16, 15, 13 })[i] * factor end
@@ -234,11 +235,12 @@ function mcl.armor.slot(i)
     }
 end
 -- a blow wears every piece being worn: one use for each 4 points of it, at least one
-function mcl.armor.hit(amount)
+function mcl.armor.hit(amount, reason)
     check()
+    local heat = reason and (reason:find("lava") or reason:find("flames") or reason:find("burn")) ~= nil
     local uses = math.max(1, math.floor(amount / 4))
     for i = 1, 4 do
-        if not (worn[i] and worn[i].name == "elytra") then mcl.armor.wear(i, uses) end      -- (wings only wear in flight)
+        if not (worn[i] and (worn[i].name == "elytra" or heat and worn[i].name:find("^netherite_"))) then mcl.armor.wear(i, uses) end      -- (wings only wear in flight)
     end
 end
 -- one piece worn (1 helmet .. 4 boots) loses `uses`; Unbreaking may spare some of them
@@ -333,7 +335,10 @@ end
 function mcl.armor.toughness()                          -- (1.9) two a piece of diamond
     check()
     local t = 0
-    for i = 1, 4 do if worn[i] and worn[i].name:find("^diamond_") then t = t + 2 end end
+    for i = 1, 4 do
+        if worn[i] and worn[i].name:find("^diamond_") then t = t + 2
+        elseif worn[i] and worn[i].name:find("^netherite_") then t = t + 3 end
+    end
     return t
 end
 function mcl.armor.take_all()

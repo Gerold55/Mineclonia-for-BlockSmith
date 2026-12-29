@@ -41,8 +41,8 @@ end
 
 -- ---- ...from ores (only with a pickaxe good enough to get something out of them) and fishing ----
 local ORES = { coal_ore = { 0, 2, 1 }, diamond_ore = { 3, 7, 3 }, lapis_ore = { 2, 5, 2 }, redstone_ore = { 1, 5, 3 },
-               redstone_ore_lit = { 1, 5, 3 }, emerald_ore = { 3, 7, 3 }, nether_quartz_ore = { 2, 5, 0 } }
-local TIER = { wooden = 1, wood = 1, golden = 1, gold = 1, stone = 2, iron = 3, diamond = 4 }
+               redstone_ore_lit = { 1, 5, 3 }, emerald_ore = { 3, 7, 3 }, nether_quartz_ore = { 2, 5, 0 }, nether_gold_ore = { 0, 1, 1 } }
+local TIER = { wooden = 1, wood = 1, golden = 1, gold = 1, stone = 2, iron = 3, diamond = 4, netherite = 5 }
 -- what each joined player is holding (their own game says), for the ore check
 local wield, told = {}, nil
 function mcl.world_cmd.wield(who, item) wield[who] = tostring(item) end
@@ -110,7 +110,8 @@ function mcl.world_cmd.xp(who, n, levels)
 end
 -- (1.11) the structures /locate knows, by the names the game gives them; biomes and ravines too
 local STRUCTURES = { endcity = "EndCity", fortress = "Fortress", mansion = "Mansion", mineshaft = "Mineshaft",
-    monument = "Monument", stronghold = "Stronghold", temple = "Temple", village = "Village" }
+    monument = "Monument", stronghold = "Stronghold", temple = "Temple", village = "Village",
+    bastion_remnant = "Bastion Remnant", nether_fossil = "Nether Fossil", ruined_portal = "Ruined Portal" }
 local TEMPLES = { "temple", "witch_hut", "igloo" }          -- (all of them count as temples)
 chat.register_command("locate", "/locate EndCity|Fortress|Mansion|Mineshaft|Monument|Stronghold|Temple|Village|Shipwreck|Ocean_Ruin|Buried_Treasure|<biome>|ravine",
     "Says where the nearest one is (creative)")
@@ -128,8 +129,8 @@ local function nearest_city(x, z)
     end
     return bx, bz
 end
-local function locate(what)
-    local say = function(t) chat.send(t, 1, 1, 0.6) end
+local function locate(what, x, z, tell)
+    local say = tell or function(t) chat.send(t, 1, 1, 0.6) end
     local key = what:lower()
     local label = STRUCTURES[key]
     local structure = label or (mcl.structure_names or {})[key]
@@ -140,12 +141,16 @@ local function locate(what)
             .. table.concat(mapgen_biomes or {}, ", "))
     end
     label = label or what
-    local x, _, z = engine.get_player_position()
+    if not x then x, _, z = engine.get_player_position() end
     x, z = math.floor(x), math.floor(z)
     local bx, bz, by
     local dim = dimension()
-    local here = key == "endcity" and dim == "mcl:end" or key == "fortress" and dim ~= "mcl:end"
-        or key ~= "endcity" and key ~= "fortress" and dim == "overworld"
+    local nether = key == "fortress" or key == "bastion_remnant" or key == "nether_fossil"
+    local here
+    if key == "endcity" then here = dim == "mcl:end"
+    elseif key == "ruined_portal" then here = dim == "overworld" or dim == "mcl:nether"
+    elseif nether then here = dim == "mcl:nether" or key == "fortress" and dim ~= "mcl:end"
+    else here = dim == "overworld" end
     if here then
         if key == "endcity" then bx, bz = nearest_city(x, z)
         elseif key == "temple" then
@@ -159,6 +164,13 @@ local function locate(what)
     end
     if not bx then return say("Unable to locate any " .. label .. " feature") end
     say(string.format("Located %s at %d %s %d", label, bx, by and tostring(by) or "(y?)", bz))
+end
+
+-- (for command blocks: what /locate says from x, z)
+function mcl.locate_text(what, x, z)
+    local said = ""
+    locate(tostring(what), x, z, function(t) said = t end)
+    return said
 end
 
 local previous_chat = on_chat_command

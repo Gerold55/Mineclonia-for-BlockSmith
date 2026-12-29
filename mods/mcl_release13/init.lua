@@ -34,7 +34,10 @@ function on_update(dt, ...)
     since = 0
     for key, w in pairs(waiting) do
         local name = engine.get_block_name(w[1], w[2], w[3])
-        if not name:find("furnace") then
+        if not (name:find("furnace") or name:find("smoker")) then
+            -- (1.16: broken with things still to be paid for: the experience comes out of it)
+            local points = math.floor(w.points) + (random() < w.points % 1 and 1 or 0)
+            if points > 0 then experience.drop(w[1] + 0.5, w[2] + 0.5, w[3] + 0.5, points) end
             waiting[key] = nil
         else
             local _, have = containers.at(w[1], w[2], w[3]):stack("output", 1)

@@ -41,7 +41,8 @@ mcl.shaped("sandstone", 1, { "ss", "ss" }, { s = "sand" })
 -- ---- stone bricks. (Mossy ones are made with vines, which come with glass panes and fence gates.) ----
 for _, b in ipairs({ { "stone_bricks", "Stone Bricks" }, { "mossy_stone_bricks", "Mossy Stone Bricks" },
                      { "cracked_stone_bricks", "Cracked Stone Bricks" } }) do
-    block(b[1], "mcl_" .. b[1] .. ".png", { description = b[2], hardness = 1.5, tool = "pickaxe", needs_tool = true })
+    block(b[1], "mcl_" .. b[1] .. ".png", { description = b[2], hardness = 1.5, tool = "pickaxe", needs_tool = true,
+        texture_variants = { "mcl_" .. b[1] .. "_2.png", "mcl_" .. b[1] .. "_3.png", "mcl_" .. b[1] .. "_4.png" } })
 end
 mcl.shaped("stone_bricks", 4, { "ss", "ss" }, { s = "stone" })
 furnaces.register_recipe({ input = "stone_bricks", output = "cracked_stone_bricks", time = 10 })
@@ -135,7 +136,14 @@ furnaces.register_fuel("lava_bucket", 1000, "bucket")          -- (1.3: the buck
 
 -- swap one of the held item for another
 local function swap_held(new)
-    if engine.is_creative() then return end
+    if engine.is_creative() then
+        -- (1.16) scooping water in creative gives a bucket of it, if there is none about
+        if new == "water_bucket" then
+            for i = 1, 36 do if hotbar.get_slot(i) == new then return end end
+            mcl.give(new, 1)
+        end
+        return
+    end
     local slot = hotbar.get_active_slot()
     local name, count = hotbar.get_slot(slot)
     if count <= 1 then
@@ -156,7 +164,11 @@ end
 
 function mcl.game_cmd.milked()
     local name = hotbar.get_slot(hotbar.get_active_slot())
-    if name == "bucket" then swap_held("milk_bucket") end
+    if name ~= "bucket" then return end
+    if engine.is_creative() then                                -- (1.16)
+        for i = 1, 36 do if hotbar.get_slot(i) == "milk_bucket" then return end end
+        mcl.give("milk_bucket", 1)
+    else swap_held("milk_bucket") end
 end
 
 engine.register_item_use("bucket", function(pointed)

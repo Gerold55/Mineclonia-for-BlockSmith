@@ -192,7 +192,8 @@ mcl.shaped("bread", 1, { "www" }, { w = "wheat" })
 mcl.DOORS = {}              -- block name -> { item = , half = "bottom" | "top", bottom = , top = }
 local KINDS = { { "", "oak", "Oak", "planks" }, { "birch_", "birch", "Birch", "birch_planks" },
                 { "spruce_", "spruce", "Spruce", "spruce_planks" }, { "jungle_", "jungle", "Jungle", "jungle_planks" },
-                { "acacia_", "acacia", "Acacia", "acacia_planks" }, { "dark_oak_", "dark_oak", "Dark Oak", "dark_oak_planks" } }
+                { "acacia_", "acacia", "Acacia", "acacia_planks" }, { "dark_oak_", "dark_oak", "Dark Oak", "dark_oak_planks" },
+                { "crimson_", "crimson", "Crimson", "crimson_planks" }, { "warped_", "warped", "Warped", "warped_planks" } }
 for _, k in ipairs(KINDS) do
     local prefix, wood, label, planks = k[1], k[2], k[3], k[4]
     local item = wood .. "_door"

@@ -11,7 +11,7 @@ local COLORS = { healing = { 0.97, 0.14, 0.14 }, harming = { 0.26, 0.04, 0.04 },
 local PLAIN = { 0.3, 0.4, 0.85 }
 local events = require("events")
 local KINDS = mcl.potion_kinds
-local UNDEAD = { ["mcl:zombie"] = true, ["mcl:skeleton"] = true, ["mcl:zombie_pigman"] = true,
+local UNDEAD = { ["mcl:zoglin"] = true, ["mcl:zombie"] = true, ["mcl:skeleton"] = true, ["mcl:zombie_pigman"] = true,
                  ["mcl:wither_skeleton"] = true, ["mcl:zombie_villager"] = true, ["mcl:wither"] = true }
 
 effects.register("mcl:glowing", { title = "Glowing", color = { 0.58, 0.63, 0.38 }, harmful = true })
@@ -33,20 +33,7 @@ local function on_creature(e, potion, part)
     local p = mcl.potions[potion]
     local k = p and KINDS[p.kind]
     if not k or not e.name or not e.name:find("^mcl:") or e.name == "mcl:effect_cloud" then return end
-    local level = p.variant == "strong" and 2 or 1
-    if k.heal or k.harm then
-        local amount = math.floor((k.heal or k.harm) * level * part + 0.5)
-        if (k.harm ~= nil) ~= (UNDEAD[e.name] == true) then e:damage(amount)          -- (the undead take it backwards)
-        else
-            local hp, most = e:get_health(), e:get_max_health()
-            if hp and most then e:set_health(math.min(most, hp + amount)) end
-        end
-    elseif p.kind == "poison" and not UNDEAD[e.name] and mcl.poison_mob then
-        mcl.poison_mob(e, math.floor(k[p.variant or "time"] * part))
-    elseif p.kind == "regeneration" and not UNDEAD[e.name] then
-        regen[e.id] = { left = k[p.variant or "time"] * part, wait = 2.5 / level, every = 2.5 / level }
-    elseif p.kind == "weakness" then e.weak = math.floor(k[p.variant or "time"] * part)
-    end
+    if mcl.mob_potion then mcl.mob_potion(e, p, k, part) end       -- (1.16: every effect, as on players)
 end
 
 -- ---- the cloud ----

@@ -139,18 +139,21 @@ end
 -- ---- in the world ----
 -- Where a rocket is at time t (every game works out the same path)
 local UP0, UP = 1, 16                -- its speed leaving the ground, and how fast that grows
-local function at(x, y, z, vx, vz, t)
-    return x + vx * t * (1 + 1.5 * t), y + UP0 * t + UP * t * t / 2, z + vz * t * (1 + 1.5 * t)
+local function at(x, y, z, vx, vz, t, dir)
+    local far = UP0 * t + UP * t * t / 2
+    if dir then return x + dir[1] * far, y + dir[2] * far, z + dir[3] * far end
+    return x + vx * t * (1 + 1.5 * t), y + far, z + vz * t * (1 + 1.5 * t)
 end
 mcl.firework_path = at
 
-local function launch(x, y, z, meta)
+local function launch(x, y, z, meta, dir)
     local data = tools.read_data(meta or "")
     local flight = max(1, min(3, floor(tonumber(data.flight) or 1)))
     local life = (10 * (flight + 1) + random(0, 5) + random(0, 6)) / 20
     local vx, vz = (random() - 0.5) * 0.12, (random() - 0.5) * 0.12
     local stars = tostring(data.stars or "")
-    mcl.tell_all("firework", x, y, z, vx, vz, life, stars)
+    if dir and dir[1] == 0 and dir[2] == 1 and dir[3] == 0 then dir = nil end
+    mcl.tell_all("firework", x, y, z, vx, vz, life, stars, dir)
     mcl.sound("mcl_fireworks_rocket", { x, y, z }, 1.0)
 end
 mcl.launch_firework = launch          -- (dispensers)
@@ -263,12 +266,16 @@ local function boom(name, x, y, z, gain, pitch)
 end
 
 local flying = {}
-function mcl.game_cmd.firework(x, y, z, vx, vz, life, stars)
+function mcl.game_cmd.firework(x, y, z, vx, vz, life, stars, dir)
     if not (particles and particles.spawn) then return end
-    local rocket = { x = x, y = y, z = z, vx = vx, vz = vz, life = life, t = 0, smoke = 0, stars = stars_of(stars) }
+    local rocket = { x = x, y = y, z = z, vx = vx, vz = vz, life = life, t = 0, smoke = 0, stars = stars_of(stars), dir = dir }
     flying[#flying + 1] = rocket
     -- the rocket itself: one picture riding the same path
-    particles.spawn({ pos = { x, y + 0.25, z }, velocity = { vx, UP0, vz }, acceleration = { vx * 3, UP, vz * 3 },
+    local vel, acc = { vx, UP0, vz }, { vx * 3, UP, vz * 3 }
+    if dir then
+        vel, acc = { dir[1] * UP0, dir[2] * UP0, dir[3] * UP0 }, { dir[1] * UP, dir[2] * UP, dir[3] * UP }
+    end
+    particles.spawn({ pos = { x, y + 0.25, z }, velocity = vel, acceleration = acc,
         life = life, size = 0.35, texture = "mcl_firework_rocket.png", collide = false })
 end
 
@@ -286,7 +293,7 @@ function on_update(dt, ...)
         r.t, r.smoke = r.t + dt, r.smoke - dt
         if r.t >= r.life then
             table.remove(flying, i)
-            local x, y, z = at(r.x, r.y, r.z, r.vx, r.vz, r.life)
+            local x, y, z = at(r.x, r.y, r.z, r.vx, r.vz, r.life, r.dir)
             local big, twinkle = false, false
             for _, s in ipairs(r.stars) do
                 burst(x, y, z, s)
@@ -296,7 +303,7 @@ function on_update(dt, ...)
             if twinkle then later[#later + 1] = { t = 0.9, x = x, y = y, z = z } end
         elseif r.smoke <= 0 then
             r.smoke = 0.03
-            local x, y, z = at(r.x, r.y, r.z, r.vx, r.vz, r.t)
+            local x, y, z = at(r.x, r.y, r.z, r.vx, r.vz, r.t, r.dir)
             particles.spawn({ pos = { x, y, z }, velocity = { (random() - 0.5) * 0.6, -1.5, (random() - 0.5) * 0.6 },
                 life = 0.35 + random() * 0.25, size = 0.12, color = "#fff2c0", color_end = "#806050", texture = SPARK,
                 glow = true, collide = false })

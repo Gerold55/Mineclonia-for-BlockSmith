@@ -1,1 +1,1 @@
-{"textures": {"r": "mcl_activator_rail_on"}, "elements": [{"from": [-3.3, 8.5, 0], "to": [19.3, 9, 16], "rotation": {"origin": [8, 9, 8], "axis": "z", "angle": -45}, "faces": {"up": {"texture": "#r", "uv": [0, 16, 16, 0]}, "down": {"texture": "#r", "uv": [0, 0, 16, 16]}}}]}
+{"textures": {"r": "mcl_activator_rail_on_ew"}, "elements": [{"from": [-3.3, 8.5, 0], "to": [19.3, 9, 16], "rotation": {"origin": [8, 9, 8], "axis": "z", "angle": -45}, "faces": {"up": {"texture": "#r", "uv": [0, 16, 16, 0]}, "down": {"texture": "#r", "uv": [0, 0, 16, 16]}}}]}

@@ -7,8 +7,8 @@ local floor, min, max = math.floor, math.min, math.max
 mcl.item("nether_star", "Nether Star")
 mcl.stack_size.nether_star = 64
 
-local METAL = { iron_block = true, gold_block = true, emerald_block = true, diamond_block = true }
-local PAYMENT = { iron_ingot = true, gold_ingot = true, emerald = true, diamond = true }
+local METAL = { iron_block = true, gold_block = true, emerald_block = true, diamond_block = true, netherite_block = true }
+local PAYMENT = { iron_ingot = true, gold_ingot = true, emerald = true, diamond = true, netherite_ingot = true }
 -- the powers, and the pyramid each needs
 local POWERS = {
     { id = "base:speed", title = "Speed", tier = 1 }, { id = "base:haste", title = "Haste", tier = 1 },

@@ -107,11 +107,24 @@ local function copy(t, f)
     out.color, out.night_color = greyed(t.color, f), greyed(t.night_color, f)
     return out
 end
+-- Minecraft's clouds are at y 192 (today's Java; it was 128 before 1.18) and stay there whatever the weather does
+local CLOUD_Y = 192
+if clouds and clouds.register_look then
+    for _, name in ipairs(clouds.looks() or {}) do
+        local each = clouds.get_look(name)
+        if each then               -- (a server with no sky to draw has nothing to move)
+            each.height = CLOUD_Y
+            clouds.register_look(name, each)
+        end
+    end
+    clouds.set_height(CLOUD_Y)
+end
 -- the same clouds, turned grey (rain) and dark (thunder), as Minecraft's are
 local function look(k)
     if not (clouds and clouds.set_weather) then return end
     if not fair then
         fair = clouds.get()
+        if fair then fair.height = CLOUD_Y end
         clouds.register_look("mcl_fair", fair)
         clouds.register_look("mcl_rain", copy(fair, 0.62))
         clouds.register_look("mcl_thunder", copy(fair, 0.18))
@@ -264,6 +277,7 @@ function mcl.strike(x, y, z)            -- the world's game: a bolt hits the gro
             local ex, ey, ez = e:get_pos()
             e:remove()
             local witch = entities.spawn("mcl:witch", ex, ey, ez)
+            if witch and witch.set_persistent then witch:set_persistent(true) end     -- (1.16)
             if witch and witch.set_persistent then witch:set_persistent(true) end
         elseif e.name == "mcl:creeper" then
             e.charged = true                                   -- it goes off much harder

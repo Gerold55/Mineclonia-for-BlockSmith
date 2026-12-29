@@ -300,7 +300,7 @@ end
 engine.register_block("smooth_red_sandstone", 1, 1, 1, "mcl_red_sandstone_top.png", nil,
     { description = "Smooth Red Sandstone", hardness = 2, tool = "pickaxe", needs_tool = true, groups = { stone = 1 } })
 engine.register_block("smooth_quartz", 1, 1, 1, "mcl_quartz_bottom.png", nil,
-    { description = "Smooth Quartz", hardness = 2, tool = "pickaxe", needs_tool = true, groups = { stone = 1 } })
+    { description = "Smooth Quartz Block", hardness = 2, tool = "pickaxe", needs_tool = true, groups = { stone = 1 } })
 furnaces.register_recipe({ input = "red_sandstone", output = "smooth_red_sandstone", time = 10 })
 furnaces.register_recipe({ input = "quartz_block", output = "smooth_quartz", time = 10 })
 furnaces.register_recipe({ input = "stone", output = "smooth_stone", time = 10 })

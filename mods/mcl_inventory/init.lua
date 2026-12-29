@@ -232,7 +232,38 @@ end
 function mcl.clear_inventory()
     for i = 1, hotbar.get_slot_count() do hot(i).set(nil) end
     inv = {}
+    S.cursor = nil                          -- (1.16: /clear takes what is on the cursor and in the crafting squares too)
+    if S.grid then for i = 1, 9 do S.grid[i] = nil end end
     save()
+end
+
+-- (commands) put something in slot n (0-26) of the inventory
+function mcl.set_inventory(n, name, count, meta)
+    if n < 0 or n >= SIZE then return false end
+    inv[n + 1] = (name and name ~= "air" and (count or 0) > 0) and { name = name, count = count, meta = meta or "" } or nil
+    save()
+    return true
+end
+-- (commands) take away up to `most` of one item (nil: all of it); 0 only counts them. Returns how many
+function mcl.remove_item(name, most)
+    local left, found = most, 0
+    local function take(stack, put)
+        if not stack or stack.name ~= name or (most and most > 0 and left <= 0) then return end
+        local n = (not most or most == 0) and stack.count or math.min(left, stack.count)
+        found = found + n
+        if most == 0 then return end
+        if most then left = left - n end
+        if n >= stack.count then put(nil) else put({ name = stack.name, count = stack.count - n, meta = stack.meta }) end
+    end
+    for _, slot in ipairs(hot_slots()) do take(slot.get(), slot.set) end
+    for i = 1, SIZE do take(inv[i], function(s) inv[i] = s end) end
+    if hotbar.get_offhand then take(offhand().get(), offhand().set) end
+    if S.kind then                             -- (1.16: the cursor and the crafting squares count too)
+        take(S.cursor, function(s) S.cursor = s end)
+        for i = 1, 9 do if S.grid[i] then take(S.grid[i], function(s) S.grid[i] = s end) end end
+    end
+    save()
+    return found
 end
 
 -- Everything the player carries, for dropping on death
@@ -526,15 +557,23 @@ local function layout()
         for _, s in ipairs(rest) do t[#t + 1] = s end
         return t
     end
+    -- (1.15) at a crafting table, Shift+click sends into the grid; what doesn't fit crosses over as before
+    local function into_grid(rest)
+        if S.kind ~= "table" then return rest end
+        local t = {}
+        for i = 1, 9 do t[#t + 1] = grid_slot(i) end
+        for _, s in ipairs(rest) do t[#t + 1] = s end
+        return t
+    end
     local y = screen_def().inv_y
     for i = 1, SIZE do
         add((screen_def().inv_x or 8) + ((i - 1) % 9) * 18, y + (i - 1) // 9 * 18, stored(i),
-            function() return #container > 0 and container or onto_you(hot_slots()) end)
+            function() return #container > 0 and container or into_grid(onto_you(hot_slots())) end)
         list[#list].bottom = true
     end
     for i = 1, hotbar.get_slot_count() do
         add((screen_def().inv_x or 8) + (i - 1) * 18, y + 58, hot(i),
-            function() return #container > 0 and container or onto_you(stored_slots()) end)
+            function() return #container > 0 and container or into_grid(onto_you(stored_slots())) end)
         list[#list].bottom, list[#list].hot = true, i
     end
     return list
@@ -597,7 +636,13 @@ local function open(kind, x, y, z)
     mcl.close_screen()
     S = { kind = kind, x = x, y = y, z = z, grid = {}, size = kind == "table" and 3 or 2 }
     I.fresh = true
-    if mcl.stat then mcl.stat(nil, "opened:" .. kind) end
+    if mcl.stat then                                           -- (1.14: the furnaces' cousins and barrels count apart)
+        local block = type(x) == "number" and engine.get_block_name(x, y, z) or ""
+        block = block:gsub("_lit$", ""):gsub("_open$", "")
+        local counted = (block == "barrel" or block == "blast_furnace" or block == "smoker") and block
+            or (block:find("anvil") and "anvil") or (block:find("^grindstone") and "grindstone") or kind
+        mcl.stat(nil, "opened:" .. counted)
+    end
     if kind == "chest" then
         box_sound("default_chest_open", x, y, z)
         if x ~= "cart" then mcl.chest_opened(x, y, z) end
@@ -695,6 +740,7 @@ function render_inventory(W, H, ...)
     end
     ui.draw_text(S.x == "cart" and not def.entity and (def.title == "Hopper" and "Minecart with Hopper" or "Minecart with Chest")
                  or custom_title(S.x, S.y, S.z) or (S.kind == "furnace" and engine.get_block_description((engine.get_block_name(S.x, S.y, S.z):gsub("_lit$", ""))))
+                 or def.title == "Chest" and type(S.x) == "number" and engine.get_block_name(S.x, S.y, S.z):find("^barrel") and "Barrel"
                  or type(def.title) == "function" and def.title() or def.title, x0 + def.tx * k, y0 + (def.ty + 8) * k, k * 0.45, 0.92, 0.9, 0.86)
 
     local mx, my = ui.get_mouse()
@@ -888,7 +934,7 @@ function mcl.game_cmd.copen_cart(id)
     mcl.ask_world("copen", "cart", id, 0)
 end
 
-function mcl.game_cmd.give(name, count) mcl.give(name, count) end
+function mcl.game_cmd.give(name, count, meta) mcl.give(name, count, meta) end
 function mcl.game_cmd.cgone() mcl.close_screen() end
 
 local look_timer = 0
@@ -990,7 +1036,7 @@ local TABS = {
     { name = "Tools", col = 0, icon = "iron_pickaxe",
       items = join(tiers("pickaxe"), tiers("axe"), tiers("shovel"), tiers("hoe"),
                    words("bucket water_bucket lava_bucket flint_and_steel shears minecart chest_minecart furnace_minecart boat fishing_rod saddle compass clock map_empty milk_bucket " ..
-                   "disc_1 disc_2 disc_3 disc_4 disc_5 disc_6 disc_7 disc_8")) },
+                   "disc_1 disc_2 disc_3 disc_4 disc_5 disc_6 disc_7 disc_8 disc_9")) },
     { name = "Combat", col = 1, icon = "iron_sword", items = join(tiers("sword"), words("bow arrow snowball egg " ..
         "leather_helmet leather_chestplate leather_leggings leather_boots chainmail_helmet chainmail_chestplate chainmail_leggings chainmail_boots iron_helmet iron_chestplate iron_leggings iron_boots " ..
         "gold_helmet gold_chestplate gold_leggings gold_boots diamond_helmet diamond_chestplate diamond_leggings diamond_boots")) },
@@ -1390,6 +1436,20 @@ function shortcut(key, action, mods)
             local a, b = e.slot.get(), h.get()
             if b and e.slot.accept and not e.slot.accept(b.name) then return true end
             e.slot.set(b); h.set(a)
+        else return false end
+        return true
+    end
+    -- (1.16) F swaps what is under the mouse with the off hand, in any inventory
+    if ui.keys.F and key == ui.keys.F and hotbar.set_offhand then
+        if action ~= ui.actions.PRESS or not e or S.cursor then return false end
+        local name, count, meta = hotbar.get_offhand()
+        local mine = name and name ~= "" and { name = name, count = count, meta = meta or "" } or nil
+        if e.grid and e.item then hotbar.set_offhand(e.item, mcl.max_stack(e.item), e.meta or "")
+        elseif e.slot then
+            local s = e.slot.get()
+            if mine and e.slot.accept and not e.slot.accept(mine.name) then return true end
+            e.slot.set(mine)
+            if s then hotbar.set_offhand(s.name, s.count, s.meta or "") else hotbar.set_offhand("air", 0) end
         else return false end
         return true
     end

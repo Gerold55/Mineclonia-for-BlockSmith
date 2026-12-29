@@ -45,7 +45,7 @@ function on_update(dt, ...)
     if before_hot then return before_hot(dt, ...) end
 end
 
-local FIREPROOF = { ["mcl:magma_cube"] = true, ["mcl:zombie_pigman"] = true, ["mcl:blaze"] = true, ["mcl:ghast"] = true,
+local FIREPROOF = { ["mcl:strider"] = true, ["mcl:zoglin"] = true, ["mcl:magma_cube"] = true, ["mcl:zombie_pigman"] = true, ["mcl:blaze"] = true, ["mcl:ghast"] = true,
     ["mcl:wither"] = true, ["mcl:wither_skeleton"] = true, ["mcl:dragon"] = true, ["mcl:boat"] = true, ["mcl:minecart"] = true,
     ["mcl:armor_stand"] = true, ["mcl:framed"] = true, ["mcl:painting"] = true, ["__item"] = true }
 local seared = {}                                     -- where magma is being stood on, seen this turn

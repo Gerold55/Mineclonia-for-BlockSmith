@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Makes the sounds in mods/mcl_sounds_made from nothing but arithmetic (our own, CC0): run it from this
 # folder, with ffmpeg on the path, to make them again or after changing one.
-import math, os, random, struct, subprocess, tempfile, wave
+import math, os, random, struct, subprocess, sys, tempfile, wave
 
 RATE = 32000
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "mods", "mcl_sounds_made", "sounds")
@@ -40,9 +40,9 @@ def mix(*parts):
 def echo(x, delay, gain, times):
     return mix(*[(delay * i, gain ** i, x) for i in range(times + 1)])
 
-def save(name, x, peak=0.8):
+def save(name, x, peak=0.8, fade_out=True):
     top = max(1e-6, max(abs(v) for v in x))
-    fade = min(len(x), RATE // 100)
+    fade = min(len(x), RATE // 100) if fade_out else 0
     for i in range(fade): x[-1 - i] *= i / fade
     with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp: path = tmp.name
     with wave.open(path, "wb") as w:
@@ -182,6 +182,214 @@ def village():
         save("mobs_mc_" + name, x, 0.7)
 
 
+def bees():
+    """1.15's sounds: wings, stings, hives."""
+    def buzz(f, length, seed, wobble=28.0, amp=0.35):
+        out = tone(f, length, 0.6, shape="saw", vibrato=0.035, attack=0.12)
+        r = random.Random(seed)
+        phase = r.uniform(0, 6.28)
+        low, soft = 0.0, []
+        for i, v in enumerate(out):
+            t = i / RATE
+            low += (v - low) * amp                                  # (take the edge off the saw)
+            fade = min(1.0, (length - t) / 0.15)
+            soft.append(low * fade * (0.75 + 0.25 * math.sin(2 * math.pi * wobble * t + phase)))
+        return soft
+    save("mcl_made_bee.1", mix((0, 1, buzz(196, 1.1, 1)), (0, 0.4, buzz(393, 1.1, 2))), 0.4)
+    save("mcl_made_bee.2", mix((0, 1, buzz(212, 0.9, 3)), (0, 0.4, buzz(420, 0.9, 4))), 0.4)
+    save("mcl_made_bee_angry.1", mix((0, 1, buzz(285, 1.0, 5, 41, 0.6)), (0, 0.7, buzz(301, 1.0, 6, 37, 0.6))), 0.6)
+    save("mcl_made_bee_hurt", mix((0, 1, buzz(330, 0.25, 7, 55, 0.7)), (0, 0.5, noise(0.12, 0.7, 0.3, 30, seed=7))), 0.6)
+    save("mcl_made_bee_death", tone(300, 0.6, 3, shape="saw", slide=-0.6, vibrato=0.08, attack=0.01), 0.45)
+    save("mcl_made_bee_sting", mix((0, 1, noise(0.05, 0.9, 0.5, 70, seed=8)), (0.01, 0.6, buzz(360, 0.2, 9, 60, 0.7))), 0.6)
+    save("mcl_made_bee_work", mix((0, 0.6, buzz(160, 0.5, 10)), bubbles_part(11)), 0.45)
+    save("mcl_made_bee_hive", mix((0, 0.8, wood(170, 12, 0.15)), (0.05, 0.5, buzz(175, 0.35, 13))), 0.45)
+    save("mcl_made_hive_shear", mix((0, 1, noise(0.07, 0.85, 0.5, 45, seed=14)), (0.11, 0.9, noise(0.06, 0.85, 0.5, 50, seed=15)),
+                                    (0.16, 0.6, wood(140, 16, 0.2))), 0.65)
+
+    save("mcl_made_honey_slide", mix((0, 1, noise(0.3, 0.1, 0.02, 9, 0.05, 17)), (0.05, 0.6, bubbles(18, 4, 0.2, 130, 300))), 0.5)
+
+    # 1.15: the golem cracking, and being mended
+    save("mcl_made_golem_crack", mix((0, 1, noise(0.12, 0.6, 0.2, 30, seed=19)), (0.02, 0.8, clink(190, 0.3)), (0.09, 0.6, noise(0.1, 0.8, 0.4, 40, seed=20))), 0.7)
+    save("mcl_made_golem_mend", mix((0, 1, clink(330, 0.4)), (0.12, 0.8, clink(440, 0.45))), 0.6)
+
+def bubbles_part(seed):
+    return (0.05, 0.8, bubbles(seed, 6, 0.35, 200, 500))
+
+def nether():
+    """1.16: piglins, hoglins, striders, the respawn anchor, the lodestone, the smithing table and the Nether's music.
+    All ours, from arithmetic. (python make_sounds.py nether  makes only these.)"""
+    def snort(f, length, seed, slide=-0.3, breath=0.5):
+        return mix((0, 1, tone(f, length, 7, "saw", slide, 0.09, 0.02)), (0, 0.5, tone(f * 1.51, length, 9, "square", slide, 0.05, 0.02)),
+                   (0, breath, noise(length, 0.22, 0.05, 9, 0.02, seed)))
+    for i, f in enumerate((165, 140, 190), 1):
+        save("mcl_made_piglin_idle." + str(i), mix((0, 1, snort(f, 0.22, 200 + i)), (0.2 + 0.04 * i, 0.7, snort(f * 0.85, 0.18, 210 + i))), 0.55)
+    save("mcl_made_piglin_hurt", snort(330, 0.28, 220, -0.45), 0.7)
+    save("mcl_made_piglin_death", mix((0, 1, snort(280, 0.35, 221, -0.5)), (0.28, 0.8, snort(150, 0.55, 222, -0.6, 0.7))), 0.7)
+    save("mcl_made_piglin_admire", mix((0, 0.8, snort(150, 0.2, 223, 0.45, 0.2)), (0.24, 1, snort(205, 0.3, 224, 0.6, 0.2))), 0.55)
+    for i, f in enumerate((82, 70), 1):
+        save("mcl_made_hoglin_idle." + str(i), mix((0, 1, snort(f, 0.6, 230 + i, -0.2, 0.9)), (0.45, 0.6, snort(f * 0.9, 0.35, 232 + i, -0.25, 0.8))), 0.65)
+    save("mcl_made_hoglin_attack", mix((0, 1, snort(110, 0.45, 235, 0.35, 1.1)), (0.1, 0.6, tone(55, 0.35, 8, slide=-0.3))), 0.85)
+    save("mcl_made_hoglin_hurt", snort(160, 0.35, 236, -0.4, 0.8), 0.75)
+    save("mcl_made_hoglin_death", mix((0, 1, snort(150, 0.5, 237, -0.5, 0.8)), (0.4, 0.8, snort(75, 0.8, 238, -0.5, 1.0))), 0.75)
+    def chirp(f, length, slide, seed):
+        return mix((0, 1, tone(f, length, 8, "sine", slide, 0.12, 0.03)), (0, 0.3, tone(f * 2.02, length, 12, "sine", slide, 0.12, 0.03)),
+                   (0, 0.1, noise(length, 0.5, 0.2, 14, 0.02, seed)))
+    for i, f in enumerate((420, 360, 480), 1):
+        save("mcl_made_strider_idle." + str(i), mix((0, 1, chirp(f, 0.18, 0.35, 240 + i)), (0.17, 0.7, chirp(f * 1.2, 0.2, -0.3, 250 + i))), 0.45)
+    save("mcl_made_strider_hurt", chirp(720, 0.25, -0.45, 260), 0.65)
+    save("mcl_made_strider_death", mix((0, 1, chirp(600, 0.3, -0.4, 261)), (0.26, 0.8, chirp(400, 0.6, -0.6, 262))), 0.65)
+    # the anchor: a rising hum as glowstone goes in; a heavy set; the same hum running out
+    save("mcl_made_anchor_charge", mix((0, 1, tone(146, 0.7, 2.5, slide=0.55, vibrato=0.03, attack=0.08)),
+                                       (0, 0.5, tone(219, 0.7, 3, slide=0.55, attack=0.12)), (0, 0.35, clink(880, 0.5))), 0.65)
+    save("mcl_made_anchor_set", mix((0, 1, wood(95, 263, 0.4)), (0.02, 0.6, tone(196, 1.1, 2.4, attack=0.02)),
+                                    (0.02, 0.4, tone(294, 1.1, 2.8, attack=0.04))), 0.75)
+    save("mcl_made_anchor_deplete", mix((0, 1, tone(260, 0.8, 3, slide=-0.6, vibrato=0.04, attack=0.03)),
+                                        (0, 0.4, noise(0.6, 0.1, 0.02, 4, 0.05, 264))), 0.6)
+    save("mcl_made_lodestone", mix((0, 1, clink(520, 0.7)), (0.09, 0.7, clink(660, 0.6)), (0, 0.6, wood(140, 265, 0.2))), 0.65)
+    save("mcl_made_smithing", mix((0, 1, clink(740, 0.3)), (0, 0.6, noise(0.05, 0.7, 0.3, 60, seed=266)),
+                                  (0.22, 0.85, clink(980, 0.45)), (0.22, 0.5, noise(0.05, 0.7, 0.3, 60, seed=267))), 0.75)
+    nether_air()
+
+def seamless(x, over=1.5):
+    """a loop with no join to hear: the end is folded into the beginning"""
+    n = int(over * RATE)
+    out = x[:-n]
+    for i in range(n):
+        a = i / n
+        out[i] = out[i] * math.sqrt(a) + x[len(out) + i] * math.sqrt(1 - a)
+    return out
+
+def swell(x, period, depth, turn=0.0):
+    """louder and softer, slowly"""
+    return [v * (1 - depth * (0.5 + 0.5 * math.sin(2 * math.pi * (i / RATE / period + turn)))) for i, v in enumerate(x)]
+
+def nether_air():
+    """1.16: what each Nether biome sounds like: a bed that loops, things heard now and then, and the far-off
+    "mood" sounds of the dark. (part of python make_sounds.py nether)"""
+    L = 13.5
+    def bed(f, seed, low, high=0.0): return noise(L, low, high, 0.0, 0.5, seed)
+    def hum(f, v=0.0): return tone(f, L, 0.0, slide=0.0, vibrato=v, attack=0.5)
+    def loop(name, *parts): save("mcl_made_nether_loop_" + name, seamless(mix(*parts)), 0.5, False)
+    loop("nether_wastes", (0, 1, swell(bed(0, 300, 0.02), 4.0, 0.5)), (0, 0.25, swell(bed(0, 301, 0.12, 0.05), 6.0, 0.8)),
+         (0, 0.05, hum(48)))
+    loop("crimson_forest", (0, 1, swell(bed(0, 302, 0.015), 3.0, 0.4)), (0, 0.09, swell(hum(55), 2.0, 0.9)),
+         (0, 0.05, swell(hum(82.5), 3.0, 0.9, 0.3)))
+    loop("warped_forest", (0, 0.5, swell(bed(0, 303, 0.05, 0.02), 6.0, 0.6)), (0, 0.035, swell(hum(311, 0.004), 4.5, 1.0)),
+         (0, 0.025, swell(hum(466, 0.006), 6.75, 1.0, 0.5)), (0, 0.08, swell(hum(77), 9.0, 0.5)))
+    loop("soul_sand_valley", (0, 1, swell(bed(0, 304, 0.09, 0.04), 4.5, 0.85)), (0, 0.7, swell(bed(0, 305, 0.2, 0.09), 3.0, 0.95, 0.4)),
+         (0, 0.5, bed(0, 306, 0.02)))
+    loop("basalt_deltas", (0, 1, swell(bed(0, 307, 0.03), 2.25, 0.4)), (0, 0.3, swell(bed(0, 308, 0.5, 0.2), 1.5, 0.9)),
+         *[(0.3 + (i * 0.731) % (L - 1), 0.5 + (i % 3) * 0.2, noise(0.03, 0.7, 0.3, 120, seed=330 + i)) for i in range(26)])
+
+    def add(biome, i, x, peak=0.6): save("mcl_made_nether_add_%s.%d" % (biome, i), x, peak)
+    for i in (1, 2, 3):
+        r = random.Random(400 + i)
+        add("nether_wastes", i, echo(mix(*[(r.uniform(0, 0.5), r.uniform(0.3, 1), noise(0.04, 0.6, 0.2, 80, seed=410 + i * 10 + k))
+                                         for k in range(9)]), 0.23, 0.45, 3), 0.5)
+        add("crimson_forest", i, echo(mix((0, 1, noise(0.35, 0.08 + 0.02 * i, 0.01, 9, 0.06, 420 + i)),
+                                        (0.16, 0.7, tone(95 + 20 * i, 0.3, 10, slide=-0.5, attack=0.03))), 0.31, 0.3, 2), 0.55)
+        add("warped_forest", i, echo(mix((0, 1, tone((622, 740, 554)[i - 1], 1.1, 3.5, vibrato=0.012, attack=0.06)),
+                                        (0.12, 0.4, tone((933, 1108, 831)[i - 1], 0.9, 4.5, attack=0.08))), 0.37, 0.45, 3), 0.4)
+        add("soul_sand_valley", i, echo(swell(noise(1.3, 0.35, 0.2, 1.6, 0.35, 430 + i), 0.23 + 0.05 * i, 0.95), 0.4, 0.4, 2), 0.45)
+        add("basalt_deltas", i, mix(*[(0.07 * k + random.Random(440 + i * 10 + k).uniform(0, 0.05), 1 - k * 0.12,
+                                     wood(110 + 25 * ((k + i) % 4), 450 + i * 10 + k, 0.14)) for k in range(6)]), 0.6)
+
+    def mood(biome, i, x): save("mcl_made_nether_mood_%s.%d" % (biome, i), echo(x, 0.55, 0.42, 3), 0.65)
+    def voice(f, length, slide, vib, seed, breath=0.5):
+        return mix((0, 1, tone(f, length, 1.1, slide=slide, vibrato=vib, attack=length * 0.35)),
+                   (0, 0.3, tone(f * 2.01, length, 1.6, slide=slide, vibrato=vib, attack=length * 0.4)),
+                   (0, breath, noise(length, 0.12, 0.05, 1.3, length * 0.4, seed)))
+    for i in (1, 2):
+        mood("nether_wastes", i, voice(150 - 35 * i, 2.2, -0.3 * i + 0.25, 0.015, 460 + i))
+        mood("crimson_forest", i, mix((0, 0.6, voice(70 + 14 * i, 1.8, 0.35, 0.03, 462 + i, 1.2)),
+                                      (1.2, 1, tone(44, 0.7, 5, slide=-0.3)), (1.65, 0.7, tone(41, 0.7, 5, slide=-0.3))))
+        mood("warped_forest", i, voice(196 * i, 2.4, 0.5 - 0.45 * i, 0.05, 464 + i, 0.25))
+        mood("soul_sand_valley", i, mix((0, 1, voice(262 - 50 * i, 2.6, -0.25, 0.025, 466 + i, 0.8)),
+                                        (0.5, 0.5, voice((262 - 50 * i) * 1.19, 2.0, -0.3, 0.03, 468 + i, 0.6))))
+        mood("basalt_deltas", i, mix((0, 1, tone(58 - 8 * i, 1.6, 2.6, slide=-0.4)), (0, 1.1, noise(1.6, 0.03, 0.0, 2.6, 0.01, 470 + i)),
+                                     (0.1, 0.4, noise(0.8, 0.4, 0.15, 6, 0.02, 472 + i))))
+
+# ---- music ----
+MUSIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "mods", "mcl_music", "sounds")
+
+def hz(n): return 440.0 * 2 ** ((n - 69) / 12)            # (a MIDI note number)
+
+def note(n, length, kind):
+    f = hz(n)
+    if kind == "pad":
+        return mix((0, 0.5, tone(f, length, 0.25, attack=length * 0.3, vibrato=0.003)), (0, 0.35, tone(f * 1.005, length, 0.25, attack=length * 0.4)),
+                   (0, 0.07, tone(f * 2, length, 0.5, attack=length * 0.4)))
+    if kind == "bell":
+        return mix((0, 1, tone(f, length, 2.2, attack=0.006)), (0, 0.3, tone(f * 2.76, length * 0.6, 6, attack=0.004)),
+                   (0, 0.15, tone(f * 2, length, 3.5)))
+    if kind == "bass":
+        return mix((0, 1, tone(f, length, 3.5, attack=0.01)), (0, 0.25, tone(f, length, 6, "saw", attack=0.01)))
+    return mix((0, 0.6, tone(f, length, 6, "saw")), (0, 0.6, tone(f * 2, length, 10)))       # "pluck"
+
+def keep(folder, name, x, peak):
+    global OUT
+    before, OUT = OUT, folder
+    save(name, x, peak)
+    OUT = before
+
+def piece(seed, chords, bar, scale, density, drone):
+    """a slow piece: held chords, a low drone and a wandering line in a long hall"""
+    q, parts = random.Random(seed), []
+    last = len(scale) // 2
+    for i, chord in enumerate(chords):
+        at = i * bar
+        for n in chord: parts.append((at, 0.4, note(n, bar * 1.25, "pad")))
+        parts.append((at, 0.35, note(chord[0] - 12, bar * 1.1, "pad")))
+        t = q.uniform(0.3, 1.2)
+        while t < bar - 0.6:
+            if q.random() < density:
+                last = max(0, min(len(scale) - 1, last + q.choice((-2, -1, -1, 1, 1, 2, 3))))
+                parts.append((at + t, q.uniform(0.18, 0.32), note(scale[last], q.uniform(2.0, 3.6), "bell")))
+            t += q.choice((0.6, 0.9, 1.2, 1.8))
+        if drone: parts.append((at + bar * 0.5, 0.5, noise(bar * 0.8, 0.01, 0.002, 0.5, bar * 0.3, seed + 500 + i)))
+    x = mix(*parts)
+    return mix((0, 1, x), (0.43, 0.3, x), (0.91, 0.17, x), (1.57, 0.09, x))
+
+def music():
+    os.makedirs(MUSIC, exist_ok=True)
+    # three more pieces for the Nether (beside mcl_music_nether.1)
+    keep(MUSIC, "mcl_music_nether.2", piece(301, [(50, 57, 65), (46, 53, 62), (48, 55, 64), (45, 52, 61)] * 3, 5.6,
+                                            [62, 64, 65, 69, 70, 74, 76, 77, 81], 0.62, True), 0.55)     # warm, slow
+    keep(MUSIC, "mcl_music_nether.3", piece(302, [(40, 52, 55), (41, 53, 56), (40, 52, 59), (38, 50, 53)] * 3, 6.2,
+                                            [64, 65, 67, 71, 72, 76, 77, 79], 0.42, True), 0.5)          # dark, sparse
+    keep(MUSIC, "mcl_music_nether.4", piece(303, [(53, 60, 64), (55, 62, 65), (52, 59, 67), (57, 60, 64)] * 3, 5.0,
+                                            [67, 69, 72, 74, 76, 79, 81, 84], 0.75, False), 0.55)        # open, hopeful
+    # "Gilded Stomp", the bastion's disc: a swaggering groove of our own
+    beat = 60 / 108.0
+    step = beat / 4
+    parts, q = [], random.Random(310)
+    kick = mix((0, 1, tone(95, 0.22, 16, slide=-0.6, attack=0.002)), (0, 0.3, noise(0.03, 0.4, 0.05, 90, seed=311)))
+    snare = mix((0, 1, noise(0.18, 0.75, 0.3, 22, seed=312)), (0, 0.5, tone(190, 0.12, 30)))
+    hat = noise(0.05, 0.95, 0.7, 80, seed=313)
+    riff = [38, None, None, 38, None, 45, None, 43, 41, None, 38, None, None, 36, 37, None]
+    lead = [[74, None, 77, 74, None, 72, None, 69], [69, 72, None, 74, None, None, 77, 76], [81, None, 77, None, 74, 72, 74, None]]
+    for bar_no in range(44):
+        at = bar_no * 16 * step
+        full, breakdown = bar_no >= 4 and bar_no < 40, bar_no in range(20, 24)
+        for i in range(16):
+            t = at + i * step + (step * 0.18 if i % 2 else 0)       # (swung)
+            if riff[i] is not None and bar_no >= 2:
+                up = 5 if (bar_no % 8) in (4, 5) else 0
+                parts.append((t, 0.55, note(riff[i] + up, step * 2.4, "bass")))
+            if i in (0, 7, 10) and not breakdown: parts.append((t, 0.85, kick))
+            if i in (4, 12) and full and not breakdown: parts.append((t, 0.45, snare))
+            if i % 2 == 0 and bar_no >= 1: parts.append((t, 0.16 if i % 4 else 0.26, hat))
+        if full:
+            line = lead[(bar_no // 4) % 3]
+            for i, n in enumerate(line):
+                if n is not None and (bar_no % 2 == 0 or i < 4):
+                    parts.append((at + i * step * 2, 0.22, note(n, step * 3.0, "bell" if breakdown else "pluck")))
+            if bar_no % 4 == 0:
+                for n in ((50, 57, 60) if (bar_no // 4) % 2 == 0 else (46, 53, 60)):
+                    parts.append((at, 0.16, note(n, 16 * step * 3.6, "pad")))
+    x = mix(*parts)
+    keep(OUT, "mcl_jukebox_track_9", mix((0, 1, x), (step * 3, 0.18, x)), 0.75)
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     # item frames
@@ -234,6 +442,13 @@ def main():
     more()
     aquatic()
     village()
+    bees()
+    nether()
+    music()
     print("made", len(os.listdir(OUT)), "sounds in", OUT)
 
-main()
+if "nether" in sys.argv[1:]:      # (only 1.16's: the others are left as they are)
+    nether()
+    music()
+else:
+    main()

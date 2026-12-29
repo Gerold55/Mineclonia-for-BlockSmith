@@ -10,7 +10,7 @@ local LIMIT = 40                          -- this many levels is "Too Expensive!
 local function material(item)
     local m = item:match("^(%a+)_")
     local of = { wooden = "planks", wood = "planks", stone = "cobble", iron = "iron_ingot", golden = "gold_ingot",
-                 gold = "gold_ingot", diamond = "diamond", leather = "leather", chainmail = "iron_ingot", turtle = "scute" }
+                 gold = "gold_ingot", diamond = "diamond", leather = "leather", chainmail = "iron_ingot", turtle = "scute", netherite = "netherite_ingot" }
     if item == "elytra" then return "phantom_membrane" end          -- (1.13)
     return m and (item:match("_pickaxe$") or item:match("_axe$") or item:match("_shovel$") or item:match("_hoe$")
         or item:match("_sword$") or item:match("_helmet$") or item:match("_chestplate$") or item:match("_leggings$")
@@ -36,6 +36,7 @@ local function work(left, lcount, lmeta, right, rcount, rmeta, name, creative)
     local full = durability(left)
     if right then
         local mat = material(left)
+        if mat == "cobble" and right == "blackstone" then mat = "blackstone" end      -- (1.16)
         if right == "enchanted_book" then                                -- (1.4.6) what the book holds goes onto the item
             used = 1
             local mine = enchantments.read(meta) or {}
@@ -199,7 +200,7 @@ for name, stage in pairs(ANVILS) do
         texture = "mcl_anvil.png",
         props = { model = "models/mcl_" .. (stage == 1 and "anvil" or stage == 2 and "chipped" or "damaged") .. ".json",
                   rotation = "facing", hardness = 5, needs_tool = true, transparent = true, waterloggable = false,
-                  gravity = true, selection_box = { 0.125, 0, 0, 0.875, 1, 1 }, collision_box = true },
+                  gravity = true, selection_box = { 0, 0, 0.125, 1, 1, 0.875 }, collision_box = true },
     })
     mcl.register_screen(name, screen())
 end
@@ -235,6 +236,7 @@ function on_update(dt, ...)
             local d = falls[k] or { top = f.y, hit = {} }
             falls[k] = d
             d.top = max(d.top, f.y)
+            d.x, d.y, d.z = f.x, f.y, f.z
             local fallen = d.top - f.y
             local below = engine.get_block_name(x, floor(f.y - 0.6), z)
             for _, word in ipairs(FRAGILE) do
@@ -261,5 +263,10 @@ function on_update(dt, ...)
             end
         end
     end
-    for k in pairs(falls) do if not seen[k] then falls[k] = nil end end
+    for k, d in pairs(falls) do
+        if not seen[k] then
+            falls[k] = nil                                  -- it has landed: the clang
+            if d.y and d.top - d.y > 0.2 then mcl.sound("default_place_node_metal", { d.x, d.y, d.z }, 1, 0.6) end
+        end
+    end
 end

@@ -576,6 +576,35 @@ function mcl.follow_trader(llama)
     return llama:path_state() == "following"
 end
 
+-- (1.14) at dusk it drinks a potion and fades from sight; come morning it drinks milk and is seen again
+local DRINK = 1.6
+local function dark() local t = sky.get_time() return t < 0.5 or t >= 0.98 end
+local function unseen(self, hidden)
+    self:set_model("", hidden and "mcl_invisible_trader.png" or "mcl_wandering_trader.png")
+end
+local function drinking(self, dt)
+    local d = self.data
+    if self.sip then
+        self.sip = self.sip - dt
+        if self.sip > 0 then return true end
+        self.sip = nil
+        d.hidden = self.drink == "potion_invisibility" or nil
+        unseen(self, d.hidden)
+        self:set_held_item("")
+        self.drink = nil
+        return false
+    end
+    if (dark() and not d.hidden) or (not dark() and d.hidden) then
+        self.drink = dark() and "potion_invisibility" or "milk_bucket"
+        self.sip = DRINK
+        self:set_held_item(self.drink)
+        local x, y, z = self:get_pos()
+        mcl.sound("mcl_potions_drinking", { x, y + 1.6, z }, 0.7)
+        return true
+    end
+    return false
+end
+
 entities.register("mcl:wandering_trader", {
     hitbox = { 0.6, 1.95 }, health = 20, model = "villager.geo.json", texture = "mcl_wandering_trader.png",
     animations = "villager.animation.json", step_height = 1.0, max_drop = 3,
@@ -586,6 +615,7 @@ entities.register("mcl:wandering_trader", {
         d.tag = d.tag or ("t" .. random(1, 1000000000))
         d.left = d.left or STAY
         self:set_persistent(true)
+        if d.hidden then unseen(self, true) end
     end,
     on_step = function(self, dt)
         local d = self.data
@@ -593,6 +623,7 @@ entities.register("mcl:wandering_trader", {
         if d.left <= 0 and not self.trading then leave(self) return end
         if self.trading then self:stop() return end
         if mcl.landed then mcl.landed(self) end
+        if drinking(self, dt) then self:stop() self:set_animation("idle") return end
         self.look_in = (self.look_in or 0) - dt
         if self.look_in <= 0 then self.look_in = 0.7 self.threat = threat(self) end
         if self.threat and self.threat:is_alive() then
@@ -617,6 +648,7 @@ entities.register("mcl:wandering_trader", {
     end,
     on_death = function(self)
         local x, y, z = self:get_pos()
+        if self.drink and random() < 0.085 then engine.drop_item(self.drink, 1, x, y + 0.8, z) end
         local yes = mcl.mob_sound_names("villager", "death")
         if #yes > 0 then mcl.sound(yes[random(#yes)], { x, y + 1, z }, 0.8) end
     end,
@@ -625,6 +657,7 @@ mcl.summonable.wandering_trader = 1
 
 -- now and then one comes by, with their llamas
 local function arrive()
+    if engine.get_shared("gamerule.doTraderSpawning") == "false" then return true end
     if #entities.in_radius(0, 0, 0, 1e7, "mcl:wandering_trader") > 0 then return true end
     local players = entities.get_players()
     local p = players[random(math.max(1, #players))]

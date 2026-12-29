@@ -44,6 +44,9 @@ for _, s in ipairs({
     { "cut_red_sandstone", red_cut, "Cut Red Sandstone", "cut_red_sandstone_slab" },
     { "smooth_quartz", "mcl_quartz_bottom.png", "Smooth Quartz", "smooth_quartz_slab", "stairs_smooth_quartz" },
     { "red_nether_bricks", "mcl_red_nether_bricks.png", "Red Nether Brick", "red_nether_brick_slab", "stairs_red_nether_brick" },
+    { "blackstone", "mcl_blackstone.png", "Blackstone", "blackstone_slab", "stairs_blackstone" },                 -- (1.16)
+    { "polished_blackstone", "mcl_polished_blackstone.png", "Polished Blackstone", "polished_blackstone_slab", "stairs_polished_blackstone" },
+    { "polished_blackstone_bricks", "mcl_polished_blackstone_bricks.png", "Polished Blackstone Brick", "polished_blackstone_brick_slab", "stairs_polished_blackstone_brick" },
     { "end_stone_bricks", "mcl_end_stone_bricks.png", "End Stone Brick", "end_stone_brick_slab", "stairs_end_stone_brick" } }) do
     local from, texture, words, slab, stairs = s[1], s[2], s[3], s[4], s[5]
     block(listed(slab), texture, stone(words .. " Slab", { pattern = "slab", transparent = true, hardness = 2, groups = {} }))
@@ -69,6 +72,9 @@ for _, w in ipairs({
     { "sandstone", "sandstone", "mcl_sandstone.png", "Sandstone" },
     { "red_sandstone", "red_sandstone", "mcl_red_sandstone.png", "Red Sandstone" },
     { "nether_brick", "nether_bricks", "mcl_nether_bricks.png", "Nether Brick" },
+    { "blackstone", "blackstone", "mcl_blackstone.png", "Blackstone" },
+    { "polished_blackstone", "polished_blackstone", "mcl_polished_blackstone.png", "Polished Blackstone" },
+    { "polished_blackstone_brick", "polished_blackstone_bricks", "mcl_polished_blackstone_bricks.png", "Polished Blackstone Brick" },
     { "red_nether_brick", "red_nether_bricks", "mcl_red_nether_bricks.png", "Red Nether Brick" },
     { "end_stone_brick", "end_stone_bricks", "mcl_end_stone_bricks.png", "End Stone Brick" } }) do
     local name, model = listed(w[1] .. "_wall"), "models/mcl_" .. w[1] .. "_wall_"
@@ -84,13 +90,13 @@ engine.override_block("oak_sign", { description = "Oak Sign" })
 mcl.exact_only = mcl.exact_only or {}
 mcl.exact_only.oak_sign = true                      -- (oak planks only, not any wood)
 for _, w in ipairs({ { "birch", "Birch" }, { "spruce", "Spruce" }, { "jungle", "Jungle" }, { "acacia", "Acacia" },
-                     { "dark_oak", "Dark Oak" } }) do
+                     { "dark_oak", "Dark Oak" }, { "crimson", "Crimson" }, { "warped", "Warped" } }) do
     local name = w[1] .. "_sign"
     signs.register(name, { replaces = true, texture = "mcl_" .. w[1] .. "_planks.png",
         inventory_image = "mcl_" .. w[1] .. "_sign.png", description = w[2] .. " Sign" })
     mcl.shaped(name, 3, { "ppp", "ppp", " s " }, { p = w[1] .. "_planks", s = "stick" })
     mcl.stack_size[name] = 16
-    furnaces.register_fuel(name, 10)
+    if not (name:find("crimson") or name:find("warped")) then furnaces.register_fuel(name, 10) end      -- (1.16: Nether wood is no fuel)
     listed(name)
 end
 for colour, hex in pairs({ white = "#f9fffe", orange = "#f9801d", magenta = "#c74ebd", light_blue = "#3ab3da",

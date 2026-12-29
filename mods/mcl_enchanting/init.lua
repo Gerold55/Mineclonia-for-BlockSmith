@@ -10,7 +10,7 @@ local floor, max, min, random = math.floor, math.max, math.min, math.random
 local LIST = {}
 local function add(name, def) def.name = name; LIST[#LIST + 1] = def; LIST[name] = def end
 
-local DIGGERS = { pickaxe = true, shovel = true, axe = true }
+local DIGGERS = { pickaxe = true, shovel = true, axe = true, hoe = true }      -- (1.16: hoes too)
 local ARMOUR = { helmet = true, chestplate = true, leggings = true, boots = true }
 local function set(...) local t = {} for _, v in ipairs({ ... }) do t[v] = true end return t end
 local SWORD = set("sword")
@@ -65,6 +65,7 @@ add("thorns",                { title = "Thorns", max = 3, on = set("chestplate")
 
 -- (1.8) boots that walk through water: a third of the way back to walking speed for each level
 add("depth_strider",         { title = "Depth Strider", max = 3, on = set("boots"), weight = 2, low = 10, step = 10 })
+add("soul_speed",            { title = "Soul Speed", max = 3, on = set("boots"), weight = 1, low = 10, step = 10, treasure = true, barter_only = true })
 
 -- (1.13) the trident's own. Riptide goes with neither Loyalty nor Channeling.
 add("impaling",              { title = "Impaling", max = 5, on = set("trident"), weight = 2, low = 1, step = 8 })
@@ -102,7 +103,7 @@ add("infinity",              { title = "Infinity", max = 1, on = set("bow"), wei
     keeps_ammo = function(_, ammo) return ammo == "arrow" end,
     on_shoot = function(_, _, shot) shot.data.no_pickup = true end } })        -- (or arrows would multiply)
 
-local FORTUNE = { coal_ore = true, diamond_ore = true, redstone_ore = true, redstone_ore_lit = true, lapis_ore = true, nether_quartz_ore = true, emerald_ore = true, glowstone = true }
+local FORTUNE = { coal_ore = true, diamond_ore = true, redstone_ore = true, redstone_ore_lit = true, lapis_ore = true, nether_quartz_ore = true, emerald_ore = true, glowstone = true, nether_gold_ore = true }
 for _, e in ipairs(LIST) do
     local d = { title = e.title, max_level = e.max, weight = e.weight, exclusive = e.group, speed = e.speed,
                 applies_to = function(tool)
@@ -110,6 +111,7 @@ for _, e in ipairs(LIST) do
                 end }
     if e.name == "silk_touch" then
         d.on_dig = function(ctx)
+                if mcl.silk_own and mcl.silk_own[ctx.block] then return end     -- (1.15: hives answer for themselves)
             if tools.type_of(ctx.tool) == "shears" then return end      -- (mcl_shears says what shears get)
             local count = 1                                   -- (1.3) a double slab is two slabs
             if mcl.slabs and mcl.slabs[ctx.block]
@@ -125,6 +127,11 @@ for _, e in ipairs(LIST) do
             end
             if ctx.block:find("^potatoes") or ctx.block:find("^carrots") then
                 mcl.ask_world("lucky_crop", ctx.pos.x, ctx.pos.y, ctx.pos.z, ctx.level)
+            end
+            -- (1.16) gilded blackstone gives nuggets more often: 14%, 25%, always
+            if ctx.block == "gilded_blackstone" and first and first[1] == "gilded_blackstone"
+               and math.random() < ((ctx.level >= 3 and 1 or ctx.level == 2 and 0.25 or 1 / 7) - 0.1) / 0.9 then
+                ctx.set_drops({ { "gold_nugget", random(2, 5) } })
             end
             if FORTUNE[ctx.block] and first then
                 local def = engine.get_block_def(ctx.block)
@@ -464,9 +471,10 @@ function mcl.damage(amount, reason, ...)
 end
 
 -- ---- swords ----
-local UNDEAD = { ["mcl:zombie"] = true, ["mcl:skeleton"] = true, ["mcl:zombie_pigman"] = true,
+local UNDEAD = { ["mcl:zoglin"] = true, ["mcl:zombie"] = true, ["mcl:skeleton"] = true, ["mcl:zombie_pigman"] = true,
                  ["mcl:wither_skeleton"] = true, ["mcl:zombie_villager"] = true, ["mcl:wither"] = true }
 local BUGS = { ["mcl:spider"] = true, ["mcl:cave_spider"] = true, ["mcl:silverfish"] = true }
+mcl.bugs = BUGS                        -- (1.15: bees join them)
 local burning, looters = {}, {}          -- id -> { time, tick, by };  id -> { level, until }
 function set_alight(id, time, by) burning[id] = { time = time, tick = 1, by = by } end
 mcl.set_alight = set_alight
@@ -482,6 +490,15 @@ end
 local told_item, told_meta
 local carried = {}                        -- player -> { item, meta }
 function mcl.world_cmd.held(who, item, meta) carried[who] = { tostring(item), tostring(meta or "") } end
+-- the data on what a player holds, as the world knows it
+function mcl.held_meta_of(who, item)
+    if mcl.mine(who) then
+        local slot = hotbar.get_active_slot()
+        return hotbar.get_slot(slot) == item and hotbar.get_slot_meta(slot) or nil
+    end
+    local c = carried[who]
+    return c and c[1] == item and c[2] or nil
+end
 
 local clock = 0
 local hit = entities.get_attack_damage

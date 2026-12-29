@@ -4,7 +4,7 @@ local floor, max, min = math.floor, math.max, math.min
 local S = { objectives = {}, order = {}, scores = {}, display = {}, teams = {}, member = {} }
 mcl.scoreboard = S
 
-local CRITERIA = { dummy = true, deathCount = true, playerKillCount = true, totalKillCount = true, health = true }
+local CRITERIA = { trigger = true, dummy = true, deathCount = true, playerKillCount = true, totalKillCount = true, health = true }
 local COLORS = { black = "000000", dark_blue = "0000aa", dark_green = "00aa00", dark_aqua = "00aaaa", dark_red = "aa0000",
     dark_purple = "aa00aa", gold = "ffaa00", gray = "aaaaaa", dark_gray = "555555", blue = "5555ff", green = "55ff55",
     aqua = "55ffff", red = "ff5555", light_purple = "ff55ff", yellow = "ffff55", white = "ffffff", reset = "" }
@@ -25,7 +25,8 @@ local function save()
     for who, list in pairs(S.scores) do for obj, v in pairs(list) do row("s", who, obj, v) end end
     for slot, obj in pairs(S.display) do row("d", slot, obj) end
     for name, t in pairs(S.teams) do
-        row("t", name, t.title, t.color, t.friendlyfire and "1" or "0", t.seeFriendlyInvisibles and "1" or "0")
+        row("t", name, t.title, t.color, t.friendlyfire and "1" or "0", t.seeFriendlyInvisibles and "1" or "0",
+            t.prefix or "", t.suffix or "", t.nametagVisibility or "always", t.collisionRule or "always")
     end
     for who, team in pairs(S.member) do row("m", who, team) end
     engine.set_storage("mcl:scoreboard", table.concat(out, "\n"))
@@ -39,7 +40,8 @@ local function load()
         if t[1] == "o" then S.objectives[t[2]] = { criteria = t[3], title = t[4] } S.order[#S.order + 1] = t[2]
         elseif t[1] == "s" then S.scores[t[2]] = S.scores[t[2]] or {} S.scores[t[2]][t[3]] = tonumber(t[4]) or 0
         elseif t[1] == "d" then S.display[t[2]] = t[3]
-        elseif t[1] == "t" then S.teams[t[2]] = { title = t[3], color = t[4], friendlyfire = t[5] == "1", seeFriendlyInvisibles = t[6] == "1" }
+        elseif t[1] == "t" then S.teams[t[2]] = { title = t[3], color = t[4], friendlyfire = t[5] == "1", seeFriendlyInvisibles = t[6] == "1",
+            prefix = t[7] or "", suffix = t[8] or "", nametagVisibility = t[9] or "always", collisionRule = t[10] or "always" }
         elseif t[1] == "m" then S.member[t[2]] = t[3] end
     end
 end
@@ -84,13 +86,41 @@ local function publish()
     for _, p in ipairs(entities.get_players()) do
         local c = colour_of(p.name)
         local under = below and (((S.scores[p.name] or {})[S.display.belowName] or 0) .. " " .. below.title) or ""
-        if c ~= "" or under ~= "" then
+        -- (team options: words round the name, and who gets to see the tag at all)
+        local t = S.teams[S.member[p.name] or ""]
+        local label, unseen = "", ""
+        if t then
+            if (t.prefix or "") ~= "" or (t.suffix or "") ~= "" then label = (t.prefix or "") .. p.name .. (t.suffix or "") end
+            local rule = t.nametagVisibility or "always"
+            if rule ~= "always" then
+                unseen = ","
+                for _, other in ipairs(entities.get_players()) do
+                    local mate = S.member[other.name] == S.member[p.name]
+                    if rule == "never" or (rule == "hideForOtherTeams" and not mate) or (rule == "hideForOwnTeam" and mate) then
+                        unseen = unseen .. other.name .. ","
+                    end
+                end
+            end
+        end
+        if c ~= "" or under ~= "" or label ~= "" or unseen ~= "" then
             now[p.name] = true
-            engine.set_shared("nametag:" .. p.name, c .. "|" .. under)
+            local value = c .. "|" .. under
+            if label ~= "" or unseen ~= "" then value = value .. "|" .. label:gsub("|", "") .. "|" .. unseen end
+            engine.set_shared("nametag:" .. p.name, value)
         end
     end
     for who in pairs(styled) do if not now[who] then engine.set_shared("nametag:" .. who, "") end end
     styled = now
+    -- the collision rule, on creatures that joined a team
+    local RULE = { never = "never", pushOwnTeam = "own", pushOtherTeams = "others" }
+    for _, e in ipairs(entities.get_all()) do
+        local name = e.data and e.data.team
+        local t = name and S.teams[name]
+        if t or (e.data and e.data.pushed_by_rule) then
+            e:set_push_rule(name or "", t and RULE[t.collisionRule] or "always")
+            e.data.pushed_by_rule = t and RULE[t.collisionRule] and true or nil
+        end
+    end
     -- who still sees a team mate that drank invisibility (the team option seeFriendlyInvisibles)
     for _, p in ipairs(entities.get_players()) do
         local t = S.member[p.name] and S.teams[S.member[p.name]]
@@ -151,7 +181,7 @@ local function objectives(a)
     elseif what == "add" then
         local n, c = a[3], a[4] or "dummy"
         if not n or #n > 16 then return false, "objectives add <name up to 16 letters> <criteria> [title]" end
-        if not (CRITERIA[c] or c:find("^stat%.[%a_:]+$") or c:find("^achievement%.[%a_/]+$")) then return false, "criteria: dummy, deathCount, playerKillCount, totalKillCount, health, stat.<name>, achievement.<name>" end
+        if not (CRITERIA[c] or c:find("^stat%.[%a_:]+$") or c:find("^achievement%.[%a_/]+$") or c:find("^minecraft%.[%a_]+:[%a_%.:]+$")) then return false, "criteria: dummy, deathCount, playerKillCount, totalKillCount, health, stat.<name>, achievement.<name>" end
         if S.objectives[n] then return false, "there is one called " .. n .. " already" end
         local title = #a > 4 and table.concat(a, " ", 5) or n
         S.objectives[n] = { criteria = c, title = title:sub(1, 32) }
@@ -168,14 +198,26 @@ local function objectives(a)
         changed()
         return true, "removed " .. n
     elseif what == "setdisplay" then
-        local slot, n = a[3], a[4]
+        local slot, n = a[3] == "below_name" and "belowName" or a[3], a[4]
         if not SLOT_NAMES[slot or ""] then return false, "setdisplay sidebar|list|belowName [objective]" end
         if n and not S.objectives[n] then return false, "no such objective" end
         S.display[slot] = n
         changed()
         return true, n and (slot .. " shows " .. n) or (slot .. " cleared")
     end
-    return false, "objectives list|add|remove|setdisplay"
+    if what == "modify" then
+        local o = S.objectives[a[3] or ""]
+        if not o then return false, "no such objective" end
+        if a[4] == "displayname" and a[5] then
+            local text = table.concat(a, " ", 5)
+            local j = text:sub(1, 1) == "{" and require("json").decode(text)
+            o.title = tostring(type(j) == "table" and j.text or text):gsub('^"(.*)"$', "%1"):sub(1, 32)
+            changed()
+            return true, "Changed the display name of " .. a[3]
+        end
+        return false, "objectives modify <objective> displayname <name>"
+    end
+    return false, "objectives list|add|remove|setdisplay|modify"
 end
 
 local function players(a, at)
@@ -191,7 +233,41 @@ local function players(a, at)
         return true, #out > 0 and table.concat(out, ", ") or "nobody has a score"
     end
     local who = targets(a[3], at)
-    if #who == 0 then return false, "players set|add|remove|reset|list <who> ..." end
+    if #who == 0 then return false, "players set|add|remove|reset|get|operation|enable|list <who> ..." end
+    if what == "get" then
+        local v = (S.scores[who[1]] or {})[a[4] or ""]
+        if not v then return false, "Can't get the value of " .. tostring(a[4]) .. " for " .. who[1] .. "; none is set" end
+        return true, who[1] .. " has " .. a[4] .. " " .. v
+    end
+    if what == "enable" then
+        local o = S.objectives[a[4] or ""]
+        if not o or o.criteria ~= "trigger" then return false, "Enable only works on trigger-objectives" end
+        for _, w in ipairs(who) do S.enabled[w .. "\n" .. a[4]] = true end
+        return true, "Enabled trigger " .. a[4] .. " for " .. table.concat(who, ", ")
+    end
+    if what == "operation" then
+        local obj, op, obj2 = a[4], a[5], a[7]
+        local from = targets(a[6], at)
+        if not (S.objectives[obj or ""] and S.objectives[obj2 or ""]) then return false, "no such objective" end
+        local ops = { ["+="] = function(x, y) return x + y end, ["-="] = function(x, y) return x - y end,
+            ["*="] = function(x, y) return x * y end, ["/="] = function(x, y) return y ~= 0 and floor(x / y) or x end,
+            ["%="] = function(x, y) return y ~= 0 and x % y or x end, ["="] = function(_, y) return y end,
+            ["<"] = min, [">"] = max, ["><"] = function(_, y) return y end }
+        if not ops[op or ""] or #from == 0 then
+            return false, "players operation <who> <objective> += -= *= /= %= = < > >< <source> <objective>"
+        end
+        local last
+        for _, w in ipairs(who) do
+            for _, f in ipairs(from) do
+                local x, y = (S.scores[w] or {})[obj] or 0, (S.scores[f] or {})[obj2] or 0
+                last = ops[op](x, y)
+                score(w, obj, last)
+                if op == "><" then score(f, obj2, x) end
+            end
+        end
+        changed()
+        return true, "Set " .. obj .. " for " .. table.concat(who, ", ") .. " to " .. last
+    end
     if what == "reset" then
         for _, w in ipairs(who) do
             if a[4] then if S.scores[w] then S.scores[w][a[4]] = nil end else S.scores[w] = nil end
@@ -258,6 +334,13 @@ local function teams(a, at)
     end
     return false, "teams list|add|remove|empty|join|leave|option"
 end
+
+-- (the newer commands: /trigger, /team, selectors by score, execute store)
+S.enabled = {}                                 -- "who\nobjective" -> may /trigger it now
+function S.get(who, obj) load() return (S.scores[who] or {})[obj] end
+function S.set(who, obj, v) load() if not S.objectives[obj] then return false end score(who, obj, v) changed() return true end
+function S.load() load() end
+function S.changed() changed() end
 
 function mcl.commands.scoreboard(a, at)
     load()

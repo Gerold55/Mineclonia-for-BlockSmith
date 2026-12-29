@@ -24,8 +24,8 @@ shaped_item("wooden_button", "Oak Button", "mcl_planks.png", "button_wood")     
 shaped_item("stone_pressure_plate", "Stone Pressure Plate", "mcl_stone.png", "plate_stone")
 shaped_item("wooden_pressure_plate", "Oak Pressure Plate", "mcl_planks.png", "plate_wood")
 -- (1.13) every wood has its own button and plate
-local MORE_WOODS = { spruce = "Spruce", birch = "Birch", jungle = "Jungle", acacia = "Acacia", dark_oak = "Dark Oak" }
-local WOOD_ORDER = { "spruce", "birch", "jungle", "acacia", "dark_oak" }
+local MORE_WOODS = { spruce = "Spruce", birch = "Birch", jungle = "Jungle", acacia = "Acacia", dark_oak = "Dark Oak", crimson = "Crimson", warped = "Warped" }
+local WOOD_ORDER = { "spruce", "birch", "jungle", "acacia", "dark_oak", "crimson", "warped" }
 for _, w in ipairs(WOOD_ORDER) do
     local tex = "mcl_" .. w .. "_planks.png"
     shaped_item(w .. "_button", MORE_WOODS[w] .. " Button", tex, "button_wood_" .. w)
@@ -64,10 +64,16 @@ end
 
 for _, st in ipairs({ "off", "on" }) do
     local on = st == "on"
-    part("wire_" .. st, "wire", on, "redstone", "floor", "models/mcl_wire_dot_" .. st .. ".json", {
-        hardness = 0, connects_to = { "mcl_redstone" }, connect_model = "models/mcl_wire_arm_" .. st .. ".json",
-        connect_steps = true, update_diagonals = true, selection_arms = true, connect_step_model = "models/mcl_wire_rise_" .. st .. ".json",
-        selection_box = { 0.3125, 0, 0.3125, 0.6875, 0.1, 0.6875 } })      -- (1.9: it grows with the connections)
+    -- (1.16) dust by itself shows as a cross, and can be clicked into a dot that powers nothing
+    for _, dotted in ipairs({ false, true }) do
+        local name = (dotted and "wire_dot_" or "wire_") .. st
+        part(name, "wire", on, "redstone", "floor", "models/mcl_wire_dot_" .. st .. ".json", {
+            hardness = 0, connects_to = { "mcl_redstone" }, connect_model = "models/mcl_wire_arm_" .. st .. ".json",
+            connect_steps = true, update_diagonals = true, selection_arms = true, connect_step_model = "models/mcl_wire_rise_" .. st .. ".json",
+            connect_center_models = not dotted and { [0] = "models/mcl_wire_cross_" .. st .. ".json" } or nil,
+            selection_box = { 0.3125, 0, 0.3125, 0.6875, 0.1, 0.6875 } })      -- (1.9: it grows with the connections)
+        info[name].dot = dotted
+    end
     local glow = on and { light = 7, light_color = "#ff4020", hardness = 0 } or { hardness = 0 }
     glow.selection_box = { 0.4, 0, 0.4, 0.6, 0.65, 0.6 }
     part("rtorch_" .. st, "torch", on, "redstone_torch", "floor", "models/mcl_rtorch_" .. st .. ".json", glow)
@@ -96,6 +102,16 @@ for _, st in ipairs({ "off", "on" }) do
         part("plate_" .. kind .. "_" .. st, "plate", on, item, "floor", "models/mcl_plate_" .. kind .. "_" .. st .. ".json",
             { selection_box = { 0.05, 0, 0.05, 0.95, 0.07, 0.95 } })
     end
+    -- (1.16) polished blackstone's button and plate, which work as stone's do
+    part("button_blackstone_" .. st, "button", on, "polished_blackstone_button", "wall", "models/mcl_button_blackstone_" .. st .. ".json",
+        { selection_box = { 0.3, 0.35, on and 0.9 or 0.85, 0.7, 0.65, 1 }, tool = "pickaxe", hardness = 0.5 })
+    for where, box in pairs({ floor = { 0.3, 0, 0.35, 0.7, 0.15, 0.65 }, ceiling = { 0.3, 0.85, 0.35, 0.7, 1, 0.65 } }) do
+        part("button_blackstone_" .. where .. "_" .. st, "button", on, "polished_blackstone_button", where,
+             "models/mcl_button_blackstone_" .. where .. "_" .. st .. ".json",
+             { rotation = "facing", selection_box = box, tool = "pickaxe", hardness = 0.5 })
+    end
+    part("plate_blackstone_" .. st, "plate", on, "polished_blackstone_pressure_plate", "floor",
+        "models/mcl_plate_blackstone_" .. st .. ".json", { selection_box = { 0.05, 0, 0.05, 0.95, 0.07, 0.95 } })
     for _, w in ipairs(WOOD_ORDER) do                                    -- (1.13)
         local item = w .. "_button"
         part("wood_button_" .. w .. "_" .. st, "button", on, item, "wall", "models/mcl_wood_button_" .. w .. "_" .. st .. ".json",
@@ -193,6 +209,8 @@ local function wire_next(x, y, z, d)
     end
 end
 
+local function dotted(x, y, z) local i = info[get(x, y, z)] return i ~= nil and i.dot == true end
+
 -- does the wire at x, y, z run into its neighbour in direction d?
 local function points(x, y, z, d)
     local joins, n = {}, 0
@@ -208,7 +226,7 @@ local function points(x, y, z, d)
         end
         if wire_next(x, y, z, e) or part_there then joins[k] = true; n = n + 1 end
     end
-    if n == 0 then return true end
+    if n == 0 then return not dotted(x, y, z) end
     local back = (d + 1) % 4 + 1
     if n == 1 then return joins[d] or joins[back] or false end
     return joins[d] or false
@@ -247,7 +265,7 @@ local function block_powered(x, y, z, strong)
             elseif i.kind == "torch" and k == 6 then
                 given = true                                  -- a torch powers the block above it
             elseif i.kind == "wire" and not strong then
-                given = k == 5 or (k <= 4 and points(nx, ny, nz, (k + 1) % 4 + 1))   -- dust on it, or into it
+                given = (k == 5 and not i.dot) or (k <= 4 and points(nx, ny, nz, (k + 1) % 4 + 1))   -- dust on it, or into it
             end
             if given then best = math.max(best, level(nx, ny, nz, i)) end
         end
@@ -267,7 +285,7 @@ local function powered(x, y, z, skip)
                 if ONE_WAY[i.kind] then
                     if into(nx, ny, nz, x, y, z) then return true end
                 elseif i.kind ~= "wire" then return true end
-                if i.kind == "wire" and (k == 5 or (k <= 4 and points(nx, ny, nz, (k + 1) % 4 + 1))) then return true end
+                if i.kind == "wire" and ((k == 5 and not i.dot) or (k <= 4 and points(nx, ny, nz, (k + 1) % 4 + 1))) then return true end
             end
         elseif block_powered(nx, ny, nz) then
             return true
@@ -278,8 +296,11 @@ end
 
 -- ---- what needs looking at ----
 local dirty = {}        -- "x,y,z" -> { x, y, z }
+local urgent = false    -- something was just flicked, pressed or placed: work it out this frame, not at the next tick
 local function mark(x, y, z) dirty[x .. "," .. y .. "," .. z] = { x, y, z } end
 mcl.redstone_update = mark
+--- the same, worked out this frame instead of at the next redstone tick
+function mcl.redstone_now(x, y, z) mark(x, y, z) urgent = true end
 
 local function swap(x, y, z, name)
     local i = info[name]
@@ -289,6 +310,8 @@ local function swap(x, y, z, name)
         engine.set_block(x, y, z, name)
     end
     mark(x, y, z)
+    local k = i and i.kind                       -- what a player works acts at once, as in Minecraft
+    if k == "lever" or k == "button" or k == "plate" or k == "weighted" then urgent = true end
 end
 
 local function click(x, y, z, on)
@@ -353,7 +376,14 @@ local function solve_wire(x, y, z, done)
     local changed = {}
     for _, c in ipairs(list) do
         local power = levels[c[1] .. "," .. c[2] .. "," .. c[3]] or 0
-        local want = power > 0 and "wire_on" or "wire_off"
+        local keep = dotted(c[1], c[2], c[3])
+        if keep then                                  -- (a dot that something has joined is ordinary dust again)
+            for k = 1, 4 do
+                local e = NEAR[k]
+                if wire_next(c[1], c[2], c[3], e) or info[get(c[1] + e[1], c[2], c[3] + e[3])] then keep = false end
+            end
+        end
+        local want = (keep and "wire_dot_" or "wire_") .. (power > 0 and "on" or "off")
         local differs = get(c[1], c[2], c[3]) ~= want
         if differs or (tonumber(engine.get_metadata(c[1], c[2], c[3])) or 0) ~= power then
             if differs then engine.set_block(c[1], c[2], c[3], want) end
@@ -374,7 +404,16 @@ local function pop(x, y, z, i)
     mark(x, y, z)
 end
 
+-- a torch turns a tenth of a second after what it stands on changes
+local torches = {}      -- "x,y,z" -> { x, y, z, left = ticks }
 local function torch(x, y, z, i, name)
+    local sx, sy, sz = support(x, y, z, i)
+    local want = not (block_powered(sx, sy, sz) or get(sx, sy, sz) == "redstone_block")
+    local key = x .. "," .. y .. "," .. z
+    if want == i.on then torches[key] = nil return end
+    if not torches[key] then torches[key] = { x, y, z, left = 1 } end
+end
+local function turn_torch(x, y, z, i, name)
     local sx, sy, sz = support(x, y, z, i)
     local want = not (block_powered(sx, sy, sz) or get(sx, sy, sz) == "redstone_block")
     if want == i.on then return end
@@ -387,17 +426,42 @@ local function torch(x, y, z, i, name)
     swap(x, y, z, (name:gsub(want and "_off$" or "_on$", want and "_on" or "_off")))
 end
 
+-- Doors and fence gates. An iron door is simply open while it has power. The others can be worked by hand too,
+-- so they only move when the power changes.
+local IRON = { half = { iron_door_bottom = "bottom", iron_door_top = "top" }, bottom = "iron_door_bottom", top = "iron_door_top" }
+local door_power = {}
+local function door_of(name)
+    if IRON.half[name] then return { half = IRON.half[name], bottom = IRON.bottom, top = IRON.top, iron = true } end
+    return mcl.DOORS and mcl.DOORS[name]
+end
 local function door(x, y, z, name)
-    local by = name == "iron_door_top" and y - 1 or y
-    if get(x, by, z) ~= "iron_door_bottom" or get(x, by + 1, z) ~= "iron_door_top" then return end
+    local d = door_of(name)
+    local by = d.half == "top" and y - 1 or y
+    if get(x, by, z) ~= d.bottom or get(x, by + 1, z) ~= d.top then return end
     local want = powered(x, by, z) or powered(x, by + 1, z)
+    if not d.iron then
+        local key = x .. "," .. by .. "," .. z
+        if want == (door_power[key] or false) then return end
+        door_power[key] = want or nil
+    end
     local meta = tonumber(engine.get_metadata(x, by, z)) or 0
     if (meta & 4 ~= 0) == want then return end
-    for dy, half in ipairs({ "iron_door_bottom", "iron_door_top" }) do
+    for dy, half in ipairs({ d.bottom, d.top }) do
         local m = tonumber(engine.get_metadata(x, by + dy - 1, z)) or 0
         engine.set_block_meta(x, by + dy - 1, z, half, want and (m | 4) or (m & ~4))
     end
-    mcl.sound(want and "doors_steel_door_open" or "doors_steel_door_close", { x + 0.5, by + 0.5, z + 0.5 }, 0.8)
+    local kind = d.iron and "doors_steel_door" or "doors_door"
+    mcl.sound(want and kind .. "_open" or kind .. "_close", { x + 0.5, by + 0.5, z + 0.5 }, 0.8)
+end
+local gate_power = {}
+local function gate(x, y, z, name)
+    local key, want = x .. "," .. y .. "," .. z, powered(x, y, z)
+    if want == (gate_power[key] or false) then return end
+    gate_power[key] = want or nil
+    local open = name:sub(-5) == "_open"
+    if open == want then return end
+    engine.set_block_meta(x, y, z, want and name .. "_open" or name:sub(1, -6), (tonumber(engine.get_metadata(x, y, z)) or 0) % 4)
+    mcl.sound(want and "doors_door_open" or "doors_door_close", { x + 0.5, y + 0.5, z + 0.5 }, 0.8)
 end
 
 -- ---- repeaters ----
@@ -442,6 +506,15 @@ local function repeater(x, y, z, i)
 end
 
 local function repeaters_tick()
+    for key, p in pairs(torches) do                  -- (torches due this tick)
+        p.left = p.left - 1
+        if p.left <= 0 then
+            torches[key] = nil
+            local name = get(p[1], p[2], p[3])
+            local i = info[name]
+            if i and i.kind == "torch" then turn_torch(p[1], p[2], p[3], i, name) end
+        end
+    end
     local due = {}
     for key, p in pairs(pending) do
         p.left = p.left - 1
@@ -497,8 +570,10 @@ local function look(x, y, z)
         local fresh = on and not was_powered[key]
         was_powered[key] = on or nil                 -- (first: what it does may look at it again)
         if fresh then mcl.redstone_triggers[name](x, y, z) end
-    elseif name == "iron_door_bottom" or name == "iron_door_top" then
+    elseif door_of(name) then
         door(x, y, z, name)
+    elseif name:find("_fence_gate", 1, true) then
+        gate(x, y, z, name)
     elseif name == "tnt" and powered(x, y, z) then
         engine.set_block(x, y, z, "air")
         explosions.prime(x, y, z, { power = 4, breaks_blocks = true, fuse = 4, block = "tnt", drops = 1 })
@@ -548,6 +623,7 @@ end
 
 -- ---- buttons and plates ----
 local buttons, plates = {}, {}       -- "x,y,z" -> { x, y, z, left }
+local plates_now                     -- (below)
 
 local function standing_on(x, y, z)
     local function on(px, py, pz)
@@ -573,6 +649,14 @@ local function press_plate(x, y, z)
     plates[key] = { x, y, z, left = 0.5 }
 end
 
+function plates_now()
+    for _, p in ipairs(entities.get_players()) do
+        local x, y, z = floor(p.x), floor(p.y + 0.2), floor(p.z)
+        local i = info[get(x, y, z)]
+        if i and i.kind == "plate" then press_plate(x, y, z) end
+    end
+end
+
 local function step(dt)
     clock = clock + dt
     repeaters_tick()
@@ -594,7 +678,7 @@ local function step(dt)
                 for _, d in ipairs({ { 0, 0 }, { 0.2, 0 }, { -0.2, 0 }, { 0, 0.2 }, { 0, -0.2 } }) do
                     local bx, by, bz = floor(px + d[1]), floor(py), floor(pz + d[2])
                     local n = get(bx, by, bz)
-                    if info[n] and info[n].kind == "button" and info[n].item ~= "stone_button" and not info[n].on then
+                    if info[n] and info[n].kind == "button" and info[n].item ~= "stone_button" and info[n].item ~= "polished_blackstone_button" and not info[n].on then
                         swap(bx, by, bz, (n:gsub("_off$", "_on")))
                         buttons[bx .. "," .. by .. "," .. bz] = { bx, by, bz, left = 1.5 }
                         click(bx, by, bz, true)
@@ -638,6 +722,10 @@ function on_update(dt, ...)
             step(since)
             update()
             since = 0
+            urgent = false
+        else
+            plates_now()                        -- a plate answers the moment it is stepped on
+            if urgent then urgent = false update() end
         end
     end
     if previous_update then return previous_update(dt, ...) end
@@ -645,7 +733,8 @@ end
 
 -- a button or plate left down when the world was closed has no timer: give it one
 local pressed = { "button_on", "wood_button_on", "button_floor_on", "wood_button_floor_on", "button_ceiling_on",
-                  "wood_button_ceiling_on", "plate_stone_on", "plate_wood_on" }
+                  "wood_button_ceiling_on", "plate_stone_on", "plate_wood_on",
+                  "button_blackstone_on", "button_blackstone_floor_on", "button_blackstone_ceiling_on", "plate_blackstone_on" }
 for _, w in ipairs(WOOD_ORDER) do
     for _, n in ipairs({ "wood_button_" .. w .. "_on", "wood_button_" .. w .. "_floor_on", "wood_button_" .. w .. "_ceiling_on",
                          "plate_wood_" .. w .. "_on" }) do pressed[#pressed + 1] = n end
@@ -672,8 +761,28 @@ function mcl.world_cmd.repeater(who, x, y, z)
 end
 
 -- ---- right-clicking ----
+function mcl.world_cmd.wire_shape(who, x, y, z)
+    local name = get(x, y, z)
+    local i = info[name]
+    if not i or i.kind ~= "wire" or not mcl.near(who, x + 0.5, y + 0.5, z + 0.5) then return end
+    for k = 1, 4 do
+        local e = NEAR[k]
+        if wire_next(x, y, z, e) or info[get(x + e[1], y, z + e[3])] then return end    -- (only dust on its own)
+    end
+    local other = (i.dot and "wire_" or "wire_dot_") .. (i.on and "on" or "off")
+    local power = tonumber(engine.get_metadata(x, y, z)) or 0
+    engine.set_block(x, y, z, other)
+    engine.set_block_meta(x, y, z, other, power)
+    mark(x, y, z)
+    for _, d in ipairs(NEAR) do mark(x + d[1], y + d[2], z + d[3]) mark(x + d[1] * 2, y + d[2] * 2, z + d[3] * 2) end
+    urgent = true
+end
 local previous_click = on_right_click_block
 function on_right_click_block(x, y, z, block, held, sneaking, repeat_click, ...)
+    if block:find("^wire_") and not sneaking and (held == "" or held == "air" or held == "redstone") then
+        if not repeat_click then mcl.ask_world("wire_shape", x, y, z) end
+        return true
+    end
     local i = info[block]
     if not sneaking and i and i.kind == "repeater" then
         if not repeat_click then mcl.ask_world("repeater", x, y, z) end
@@ -681,6 +790,7 @@ function on_right_click_block(x, y, z, block, held, sneaking, repeat_click, ...)
     end
     if not sneaking and i and (i.kind == "lever" or i.kind == "button") then
         if not repeat_click then
+            engine.swing_hand()
             if i.kind == "lever" then
                 swap(x, y, z, (block:gsub(i.on and "_on$" or "_off$", i.on and "_off" or "_on")))
                 click(x, y, z, not i.on)
@@ -740,6 +850,10 @@ placer("redstone", "wire_off", nil)
 placer("redstone_torch", "rtorch_on", "rtorch_wall_on")
 placer("lever", "lever_floor_off", "lever_off", "lever_ceiling_off")
 placer("stone_button", "button_floor_off", "button_off", "button_ceiling_off")
+shaped_item("polished_blackstone_button", "Polished Blackstone Button", "mcl_polished_blackstone.png", "button_blackstone")
+shaped_item("polished_blackstone_pressure_plate", "Polished Blackstone Pressure Plate", "mcl_polished_blackstone.png", "plate_blackstone")
+placer("polished_blackstone_button", "button_blackstone_floor_off", "button_blackstone_off", "button_blackstone_ceiling_off")
+placer("polished_blackstone_pressure_plate", "plate_blackstone_off", nil)
 placer("wooden_button", "wood_button_floor_off", "wood_button_off", "wood_button_ceiling_off")
 placer("stone_pressure_plate", "plate_stone_off", nil)
 placer("wooden_pressure_plate", "plate_wood_off", nil)
@@ -787,20 +901,24 @@ end)
 local previous_placed = on_block_placed
 function on_block_placed(x, y, z, ...)
     mark(x, y, z)
+    urgent = true
     if previous_placed then return previous_placed(x, y, z, ...) end
 end
 
 local previous_broken = on_block_broken
 function on_block_broken(x, y, z, block, meta, player, ...)
     mark(x, y, z)
+    urgent = true
     if mcl.authority() and (block == "iron_door_bottom" or block == "iron_door_top") then
         local other = block == "iron_door_bottom" and y + 1 or y - 1
         local name = get(x, other, z)
         if name == "iron_door_bottom" or name == "iron_door_top" then engine.set_block(x, other, z, "air") end
-        if not mcl.player_creative(player) then engine.drop_item("iron_door", 1, x + 0.5, y + 0.3, z + 0.5) end
+        local who = (player and player ~= "") and player or engine.get_player_name()
+        local held = mcl.held_of and mcl.held_of(who) or ""
+        if not mcl.player_creative(player) and held:find("_pickaxe$") then engine.drop_item("iron_door", 1, x + 0.5, y + 0.3, z + 0.5) end   -- (1.15)
     elseif block == "redstone_ore" and mcl.mine(player) and not engine.is_creative() then   -- (the digger's pickaxe)
         local held = hotbar.get_slot(hotbar.get_active_slot())
-        if held == "iron_pickaxe" or held == "diamond_pickaxe" then       -- 4 or 5 in all
+        if held == "iron_pickaxe" or held == "diamond_pickaxe" or held == "netherite_pickaxe" then       -- 4 or 5 in all
             engine.drop_item("redstone", math.random(3, 4), x + 0.5, y + 0.4, z + 0.5)
         end
     end

@@ -58,7 +58,7 @@ function on_update(dt, ...)
         if p then
             local s = wings()
             if p.jumping and not held and s and not p.on_ground and not p.flying and not p.feet_fluid
-               and p.vy < -1 and not p.gliding then
+               and not p.gliding then                                   -- (1.15: on the way up too)
                 if not spent(s) then mcl.ask_world("glide", true) end
             end
             held = p.jumping

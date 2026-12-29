@@ -41,6 +41,24 @@ end
 -- ---- what is on the screen ----
 local picked, pick          -- (below)
 local customising = false
+local rules_page = false       -- (1.16) Create World > More > Game Rules
+local GAME_RULES = {           -- { rule, label, default }
+    { "keepInventory", "Keep Inventory", "false" }, { "doMobSpawning", "Mob Spawning", "true" },
+    { "mobGriefing", "Mob Griefing", "true" }, { "doMobLoot", "Mob Loot", "true" },
+    { "doTileDrops", "Block Drops", "true" }, { "doFireTick", "Fire Spreads", "true" },
+    { "naturalRegeneration", "Healing", "true" }, { "fallDamage", "Fall Damage", "true" },
+    { "fireDamage", "Fire Damage", "true" }, { "drowningDamage", "Drowning", "true" },
+    { "doDaylightCycle", "Day Cycle", "true" }, { "doWeatherCycle", "Weather Cycle", "true" },
+    { "announceAdvancements", "Advancements", "true" }, { "commandBlockOutput", "Command Output", "true" },
+    { "doLimitedCrafting", "Recipe Lock", "false" }, { "forgiveDeadPlayers", "Forgive Dead", "true" },
+    { "universalAnger", "Universal Anger", "false" }, { "doInsomnia", "Phantoms", "true" },
+    { "doImmediateRespawn", "Instant Respawn", "false" }, { "doPatrolSpawning", "Patrols", "true" },
+    { "doTraderSpawning", "Traders", "true" },
+}
+local NUMBER_RULES = {         -- typed in; left empty they keep the usual value
+    { "randomTickSpeed", "Random Tick Speed", "3" }, { "maxEntityCramming", "Entity Cramming", "24" },
+    { "maxCommandChainLength", "Command Chain Limit", "65536" },
+}
 -- ---- 1.8: the Customized world type's settings. They are choices like the difficulty, shown on their own page ----
 local function ch(id, label, default, list)
     local choices = {}
@@ -259,14 +277,41 @@ local function layout(api, W, H)
                    { x = right and x + cw - half or x, w = half })
             if right or i == #opts then y = y + floor(24 * k) end
         end
+    elseif rules_page then
+        local wide = floor(min(W - 8 * k, 480 * k))
+        local col = floor((wide - 12 * k) / 4)
+        text(tr("Game Rules"), 7, true, 5)
+        for i, r in ipairs(GAME_RULES) do
+            local c = (i - 1) % 4
+            local on = (api.rule(r[1]) or r[3]) == "true"
+            button("rule_" .. r[1], tr(r[2]) .. ": " .. (on and tr("ON") or tr("OFF")), function()
+                local to = on and "false" or "true"
+                api.set_rule(r[1], to ~= r[3] and to or nil)
+            end, { x = cx - floor(wide / 2) + c * (col + 4 * k), w = col })
+            L.buttons[#L.buttons].h = floor(16 * k)
+            if c == 3 or i == #GAME_RULES then y = y + floor(17 * k) end
+        end
+        y = y + floor(2 * k)
+        local third = floor((wide - 8 * k) / 3)
+        for i, r in ipairs(NUMBER_RULES) do
+            local bx = cx - floor(wide / 2) + (i - 1) * (third + 4 * k)
+            L.texts[#L.texts + 1] = { tr(r[2]), bx, y + 6 * k, 6 * k, true }
+            L.fields[#L.fields + 1] = { which = "rule:" .. r[1], placeholder = r[3], x = bx, y = y + floor(9 * k), w = third, h = floor(16 * k) }
+        end
+        y = y + floor(28 * k)
+        button("done", tr("Done"), function() rules_page = false end)
     else
         local n = api.mod_changes()
         if product_has("mods") then button("mods", tr("Mods") .. "..." .. (n > 0 and ("  (" .. n .. " " .. tr("changed") .. ")") or ""), api.open_mods,
                { off = not api.has_mods })
         y = y + floor(28 * k)
         text(tr("Choose which mods this world runs."), 6.5, true)
+        y = y + floor(14 * k)
         end
         text(tr("WorldEdit lets you build and //save your own village houses."), 6.5, true)
+        y = y + floor(16 * k)
+        button("rules", tr("Game Rules") .. "...", function() rules_page = true end)
+        y = y + floor(28 * k)
     end
 
     local bw, gap = floor(150 * k), floor(8 * k)

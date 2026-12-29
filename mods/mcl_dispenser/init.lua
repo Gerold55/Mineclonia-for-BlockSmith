@@ -38,8 +38,13 @@ local function fire(x, y, z)
         end
         engine.drop_item(new, 1, px, py, pz) one_less()
     end
+    -- (1.15) what other mods do with a thing and the block in front: fn(container, slot, x, y, z) -> true when done
+    if mcl.dispense_special and mcl.dispense_special[item] and mcl.dispense_special[item](c, i, fx, fy, fz) then
+        mcl.sound("default_place_node_metal", mid, 0.7, 1.2)
+        return
+    end
     if item == "firework_rocket" and mcl.launch_firework then       -- (1.4.6) up it goes
-        mcl.launch_firework(px, py - 0.15, pz, meta)
+        mcl.launch_firework(px, py - 0.15, pz, meta, d)          -- (1.15: the way it faces)
         return one_less()
     elseif (item == "minecart" or item:find("_minecart$")) and front:find("rail") then
         entities.spawn("mcl:" .. item, fx + 0.5, fy + 0.07, fz + 0.5)
@@ -88,7 +93,7 @@ local function fire(x, y, z)
     elseif (item == "carved_pumpkin" or item == "jack_o_lantern" or item == "wither_skeleton_skull") and front == "air"
         and (function()                                              -- (1.8) set down where it finishes a golem or a wither
             local under = engine.get_block_name(fx, fy - 1, fz)
-            if item == "wither_skeleton_skull" then return under == "soul_sand" end
+            if item == "wither_skeleton_skull" then return under == "soul_sand" or under == "soul_soil" end
             return under == "snow_block" or under == "iron_block"
         end)() then
         engine.set_block(fx, fy, fz, item)
@@ -127,7 +132,7 @@ local function fire(x, y, z)
         mcl.sound("mcl_bows_bow_shoot", mid, 0.8)
     else
         engine.drop_item((meta or "") ~= "" and item .. "|" .. meta or item, 1, px, py - 0.1, pz,
-            d[1] * 4, d[2] * 4 + 1.2, d[3] * 4, 0.6)
+            d[1] * 4, d[2] * 4 + 1.2, d[3] * 4, 0)      -- (Minecraft: what a dispenser drops can be taken at once)
         mcl.sound("default_place_node_metal", mid, 0.7, 1.2)
     end
     if count > 1 then c:set_stack("main", i, item, count - 1, meta) else c:set_stack("main", i) end

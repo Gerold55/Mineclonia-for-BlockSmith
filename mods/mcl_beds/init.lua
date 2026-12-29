@@ -41,6 +41,7 @@ function on_right_click_block(x, y, z, block, held, sneaking, repeat_click, ...)
             return true
         end
         mcl.set_spawn(x + 0.5, y + 0.6, z + 0.5)
+        mcl.ask_world("bed_kick", x, y, z)                       -- (1.15)
         local t = sky.get_time()
         if t < 0.5 or t >= 0.98 or (mcl.weather and mcl.weather() == "thunder") then mcl.ask_world("sleep")   -- (or in a storm)
         else mcl.warn("You can sleep only at night and during thunderstorms.") end

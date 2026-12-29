@@ -378,7 +378,7 @@ local function mate(self)
                 end
                 local fed = d.lover or o.data.lover
                 d.love, o.data.love, d.rest, o.data.rest = nil, nil, REST, REST
-                if fed and mcl.on_bred then mcl.fire(mcl.on_bred, fed, "mcl:horse") end
+                if fed and mcl.on_bred then mcl.fire(mcl.on_bred, fed, "mcl:" .. child) end     -- (1.16: the young one's kind)
                 -- the foal takes after both, and a little after nobody
                 local roll = { hp = 15 + random(0, 8) + random(0, 7), speed = 4.86 + third() * 9.7, leap = 0.4 + third() * 0.6 }
                 local data = { baby = GROWN }

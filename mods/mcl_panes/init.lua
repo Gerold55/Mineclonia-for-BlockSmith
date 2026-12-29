@@ -21,9 +21,12 @@ local function pane(name, side, edge, props)
         connect_center_models = centers, model = centers[0],
         -- the four sides are listed one by one: a plain connect_model would also grow arms up and down
         connect_models = { north = arm, east = arm, south = arm, west = arm },
-        item_model = { textures = textures, elements = { { from = { 0, 0, 8 }, to = { 16, 16, 8 }, faces = {
-            north = face("#s", 0, 0, 16, 16), south = face("#s", 0, 0, 16, 16) } } } },
+        item_model = { textures = textures, elements = { { from = { 0, 0, 7 }, to = { 16, 16, 9 }, faces = {
+            north = face("#s", 0, 0, 16, 16), south = face("#s", 0, 0, 16, 16),
+            east = face("#e", 7, 0, 9, 16), west = face("#e", 7, 0, 9, 16),       -- (its sides: the pane's edge)
+            up = face("#e", 7, 7, 9, 9), down = face("#e", 7, 7, 9, 9) } } } },
         connects_to = { "solid", "pane" }, joins = "pane", transparent = true, cutout = true, waterloggable = false,
+        connect_hide_between = true,        -- no faces between one pane and the one on top of it
         selection_box = { 0.4375, 0, 0.4375, 0.5625, 1, 0.5625 }, collision_box = true,
     }
     for k, v in pairs(props) do def[k] = v end
@@ -82,7 +85,7 @@ local function gate(name, planks, description)
         })
     end
     mcl.shaped(name, 1, { "sps", "sps" }, { p = planks, s = "stick" })
-    furnaces.register_fuel(name, 15)
+    if not (name:find("crimson") or name:find("warped")) then furnaces.register_fuel(name, 15) end      -- (1.16: Nether wood is no fuel)
 end
 gate("oak_fence_gate", "planks", "Oak Fence Gate")
 gate("birch_fence_gate", "birch_planks", "Birch Fence Gate")
@@ -91,6 +94,9 @@ gate("spruce_fence_gate", "spruce_planks", "Spruce Fence Gate")
 gate("jungle_fence_gate", "jungle_planks", "Jungle Fence Gate")
 gate("acacia_fence_gate", "acacia_planks", "Acacia Fence Gate")
 gate("dark_oak_fence_gate", "dark_oak_planks", "Dark Oak Fence Gate")
+-- (1.16)
+gate("crimson_fence_gate", "crimson_planks", "Crimson Fence Gate")
+gate("warped_fence_gate", "warped_planks", "Warped Fence Gate")
 
 local function turn(x, y, z) return (tonumber(engine.get_metadata(x, y, z)) or 0) % 4 end
 

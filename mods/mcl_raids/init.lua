@@ -44,22 +44,33 @@ function mcl.bad_omen_level(who) return omen[who] and omen[who].level or 0 end
 local raids = {}                                           -- village key -> raid
 local count = 0
 -- what comes in each wave: { pillagers, vindicators, ravagers, evokers, witches }, as the wiki's tables have it
+-- Minecraft's waves: { pillager, vindicator, ravager, evoker, witch, then ravagers ridden by a pillager, a
+-- vindicator, an evoker }, each a number or { fewest, most }. "extra" is the wave a stronger omen adds.
 local WAVES = {
-    easy   = { { 4, 0, 0, 0, 0 }, { 3, 2, 0, 0, 0 }, { 3, 0, 1, 0, 0 } },
-    normal = { { 4, 0, 0, 0, 0 }, { 3, 2, 0, 0, 0 }, { 3, 0, 1, 0, 0 }, { 4, 1, 0, 0, 3 }, { 4, 4, 1, 1, 0 } },
-    hard   = { { 4, 0, 0, 0, 0 }, { 3, 2, 0, 0, 0 }, { 3, 0, 1, 0, 0 }, { 4, 1, 0, 0, 3 }, { 4, 4, 1, 1, 0 },
-               { 4, 4, 0, 1, 1 }, { 2, 5, 2, 2, 2 } },
+    easy = {
+        { { 4, 5 } }, { { 3, 4 }, { 2, 3 } }, { { 3, 4 }, { 0, 1 }, 1 },
+        extra = { { 3, 4 }, { 0, 1 }, 1 } },
+    normal = {
+        { { 4, 5 }, { 0, 1 } }, { { 3, 4 }, { 2, 3 } }, { { 3, 4 }, { 0, 1 }, 1, 0, { 0, 1 } },
+        { { 4, 5 }, { 1, 2 }, 0, 0, 3 }, { { 4, 5 }, { 4, 5 }, 0, 1, { 0, 1 }, 1 },
+        extra = { { 4, 5 }, { 4, 5 }, { 0, 1 }, 1, { 0, 1 }, 1 } },
+    hard = {
+        { { 4, 6 }, { 0, 2 } }, { { 3, 5 }, { 2, 4 } }, { { 3, 5 }, { 0, 2 }, 1, 0, { 0, 1 } },
+        { { 4, 6 }, { 1, 3 }, 0, 0, 3 }, { { 4, 6 }, { 4, 6 }, 0, 1, { 0, 1 }, 1 },
+        { { 4, 6 }, { 2, 4 }, 0, 1, { 0, 1 } }, { { 2, 4 }, { 5, 7 }, 0, 2, { 1, 2 }, 0, 1, 1 },
+        extra = { { 2, 4 }, { 5, 7 }, 0, 2, { 1, 2 }, { 0, 1 }, 1, 1 } },
 }
 local KIND = { "mcl:pillager", "mcl:vindicator", "mcl:ravager", "mcl:evoker", "mcl:witch" }
+local RIDERS = { [6] = "mcl:pillager", [7] = "mcl:vindicator", [8] = "mcl:evoker" }
 
 local function composition(raid, wave)
-    local table_ = WAVES[raid.difficulty]
-    local base = table_[min(wave, #table_)]
-    local n = { base[1], base[2], base[3], base[4], base[5] }
-    local d = raid.difficulty
-    if random() < (d == "easy" and 0.25 or 0.5) then n[1] = n[1] + 1 end
-    if random() < 0.5 and (d ~= "easy" or wave >= 3) then n[2] = n[2] + 1 end
-    if d ~= "easy" and (wave == 3 or wave >= 5) and random() < 0.5 then n[5] = n[5] + 1 end
+    local t = WAVES[raid.difficulty]
+    local base = wave > #t and t.extra or t[wave]
+    local n = {}
+    for k = 1, 8 do
+        local v = base[k] or 0
+        n[k] = type(v) == "table" and random(v[1], v[2]) or v
+    end
     return n
 end
 
@@ -114,18 +125,28 @@ local function send_wave(raid)
     local goal = { raid.centre[1], raid.centre[2], raid.centre[3] }
     raid.mobs, raid.total = {}, 0
     local captain = true
+    local function add(kind, i)
+        local e = entities.spawn(kind, x + (i % 3) - 1, y + 0.1, z + floor(i / 3) - 1,
+            { raid = raid.key, goal = goal, captain = kind == "mcl:pillager" and captain or nil })
+        if e then
+            e.data.raid, e.data.goal = raid.key, goal
+            if kind == "mcl:pillager" then captain = false end
+            e:set_persistent(true)
+            local hp = e:get_health()
+            raid.mobs[#raid.mobs + 1] = { e = e, hp = hp }
+            raid.total = raid.total + hp
+        end
+        return e
+    end
     for k = 1, #KIND do
-        for i = 1, n[k] do
-            local e = entities.spawn(KIND[k], x + (i % 3) - 1, y + 0.1, z + floor(i / 3) - 1,
-                { raid = raid.key, goal = goal, captain = k == 1 and captain or nil })
-            if e then
-                e.data.raid, e.data.goal = raid.key, goal
-                if k == 1 then captain = false end
-                e:set_persistent(true)
-                local hp = e:get_health()
-                raid.mobs[#raid.mobs + 1] = { e = e, hp = hp }
-                raid.total = raid.total + hp
-            end
+        for i = 1, n[k] do add(KIND[k], i) end
+    end
+    local seats = 0
+    for k = 6, 8 do
+        for _ = 1, n[k] do                                  -- ravager riders
+            seats = seats + 1
+            local mount, rider = add("mcl:ravager", seats), add(RIDERS[k], seats)
+            if mount and rider then mcl.seat_rider(rider, mount, 2.1) end
         end
     end
     -- the horn, from the way they come
@@ -157,6 +178,18 @@ function mcl.raid_near(x, z)
     end
 end
 
+-- a plain ball of a random colour, for a villager with open sky above
+local function celebrate(v)
+    local x, y, z = v:get_pos()
+    local bx, bz = floor(x), floor(z)
+    for up = floor(y) + 2, floor(y) + 48 do
+        if engine.get_block_name(bx, up, bz) ~= "air" then return end
+    end
+    if not (mcl.launch_firework and mcl.firework_star_meta) then return end
+    local star = tools.read_data(mcl.firework_star_meta(0, 0, 2 ^ random(0, 15))).fx
+    mcl.launch_firework(x, y + 1.6, z, tools.with_data(tools.with_data("", "flight", random(1, 3)), "stars", star))
+end
+
 local function raid_step(key, raid, dt)
     if not next(watchers(raid)) then                        -- (it waits for someone to come back)
         for name in pairs(raid.shown) do hud.hide(name, raid.id) raid.shown[name] = nil end
@@ -164,6 +197,18 @@ local function raid_step(key, raid, dt)
     end
     raid.age = raid.age + dt
     if raid.done then
+        if raid.party and raid.party > 0 then
+            raid.party, raid.pop = raid.party - dt, (raid.pop or 0) + dt
+            if raid.pop >= 1 then
+                raid.pop = raid.pop - 1
+                for _, v in ipairs(entities.in_radius(raid.centre[1], raid.centre[2], raid.centre[3], 96, "mcl:villager")) do
+                    if random() < 0.095 then celebrate(v) end   -- (0.5 in 100 each tick)
+                end
+            end
+        end
+        if raid.done < 20 and raid.done - dt <= 20 and raid.party then
+            for name in pairs(raid.shown) do hud.hide(name, raid.id) raid.shown[name] = nil end
+        end
         raid.done = raid.done - dt
         if raid.done <= 0 then finish(key) end
         return
@@ -180,9 +225,13 @@ local function raid_step(key, raid, dt)
     end
     if alive == 0 then
         if raid.wave >= raid.waves then
-            raid.done = 10
+            raid.done = 30
             bar(raid, "Raid - Victory", 0)
-            for name in pairs(raid.heroes) do mcl.set_hero(name, raid.level) end
+            for name in pairs(raid.heroes) do
+                mcl.set_hero(name, raid.level)
+                if mcl.stat then mcl.stat(name, "raid_win") end
+            end
+            raid.party = 30                                  -- (the village lets off fireworks)
             for _, v in ipairs(folk) do
                 v.alarm = nil
                 local x, y, z = v:get_pos()
@@ -243,12 +292,33 @@ end
 
 -- ---- patrols ----
 local patrol_wait = 600 + random() * 60
+-- patrols only turn up where the light of torches and the like is 8 or less
+local LAMPS = { torch = 14, glowstone = 15, lantern = 15, sea_lantern = 15, jack_o_lantern = 15, lit_pumpkin = 15,
+    redstone_torch = 7, end_rod = 14, campfire = 15, beacon = 15, redstone_lamp_on = 15, furnace_lit = 13,
+    smoker_lit = 13, blast_furnace_lit = 13, fire = 15, lava = 15, magma_block = 3, sea_pickle = 15 }
+local function dim_enough(x, y, z)
+    if engine.get_light then
+        local _, r, g, b = engine.get_light(x, y, z)
+        return max(r, g, b) <= 8
+    end
+    for dx = -6, 6 do                                        -- (a dedicated server keeps no light: look for lamps)
+        for dy = -4, 4 do
+            for dz = -6, 6 do
+                local far = math.abs(dx) + math.abs(dy) + math.abs(dz)
+                local lamp = far <= 6 and LAMPS[engine.get_block_name(x + dx, y + dy, z + dz)]
+                if lamp and lamp - far > 8 then return false end
+            end
+        end
+    end
+    return true
+end
+
 function mcl.send_patrol(p)
     for _ = 1, 16 do
         local x = floor(p.x + (random(2) == 1 and 1 or -1) * random(24, 47))
         local z = floor(p.z + (random(2) == 1 and 1 or -1) * random(24, 47))
         local y = ground(x, z, floor(p.y))
-        if y then
+        if y and dim_enough(x, y, z) then
             local goal = { x + random(-120, 120), y, z + random(-120, 120) }
             local n = 1 + random(1, 4)
             for i = 1, n do
@@ -328,7 +398,7 @@ function on_update(dt, ...)
                and #entities.in_radius(centre[1], centre[2], centre[3], 96, "mcl:villager") > 0 and not mcl.raid_near(p.x, p.z) then
                 local level = omen[p.name].level
                 mcl.set_bad_omen(p.name, 0)
-                mcl.start_raid({ centre[1], centre[2] + 1, centre[3] }, level, key)
+                if mcl.start_raid({ centre[1], centre[2] + 1, centre[3] }, level, key) and mcl.stat then mcl.stat(p.name, "raid_trigger") end
             end
         end
     end
@@ -337,7 +407,8 @@ function on_update(dt, ...)
     if patrol_wait <= 0 then
         patrol_wait = 600 + random() * 60
         local day = mcl.day_count()
-        if day >= 5 and difficult() ~= "peaceful" and random() < 0.2 and #players > 0 then
+        if day >= 5 and difficult() ~= "peaceful" and random() < 0.2 and #players > 0
+           and engine.get_shared("gamerule.doPatrolSpawning") ~= "false" then
             local p = players[random(#players)]
             local key, centre = mcl.village_at and mcl.village_at(p.x, p.z)
             if not (key and (p.x - centre[1]) ^ 2 + (p.z - centre[3]) ^ 2 < 80 * 80) then mcl.send_patrol(p) end

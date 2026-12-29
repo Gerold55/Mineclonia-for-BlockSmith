@@ -103,6 +103,8 @@ local function line(x, y, z)
     end
 end
 
+-- where each player was last frame: a fast one is checked along the whole step, not only where they ended up
+local last_at = {}
 local function touching(cells)
     local x1, z1, x2, z2, y = cells[1][1], cells[1][3], cells[#cells][1], cells[#cells][3], cells[1][2]
     local lx, hx, lz, hz = math.min(x1, x2), math.max(x1, x2), math.min(z1, z2), math.max(z1, z2)
@@ -114,9 +116,20 @@ local function touching(cells)
         return pz > lz - r and pz < hz + 1 + r and math.abs(px - (lx + 0.5)) < r
     end
     for _, p in ipairs(entities.get_players()) do
-        if engine.get_player_mode(p.name) ~= "spectator" and inside(p.x, p.y, p.z, 0.32) then return true end
+        if engine.get_player_mode(p.name) ~= "spectator" then
+            local was = last_at[p.name]
+            local dx, dy, dz = 0, 0, 0
+            if was then dx, dy, dz = was[1] - p.x, was[2] - p.y, was[3] - p.z end
+            local far = math.max(math.abs(dx), math.abs(dz))
+            local steps = far < 1.8 and math.ceil(far / 0.25) or 0      -- (further than that in a frame is a teleport)
+            for s = 0, steps do
+                local t = steps > 0 and s / steps or 0
+                if inside(p.x + dx * t, p.y + dy * t, p.z + dz * t, 0.32) then return true end
+            end
+        end
     end
-    for _, e in ipairs(entities.get_all()) do
+    local reach = math.max(hx - lx, hz - lz) / 2 + 1.5
+    for _, e in ipairs(entities.in_radius((lx + hx + 1) / 2, y + 0.3, (lz + hz + 1) / 2, reach)) do
         local px, py, pz = e:get_pos()
         if inside(px, py, pz, 0.35) then return true end
     end
@@ -128,19 +141,15 @@ local function set_hook(x, y, z, on)
     local now = engine.get_block_name(x, y, z)
     if now == want or not is_hook(now) then return end
     engine.set_block_meta(x, y, z, want, facing(x, y, z))
-    mcl.redstone_update(x, y, z)
+    mcl.redstone_now(x, y, z)
     mcl.sound("mesecons_button_push", { x + 0.5, y + 0.5, z + 0.5 }, 0.4, on and 1.2 or 0.9)
 end
 
-local since = 0
 local previous_update = on_update
 function on_update(dt, ...)
     if previous_update then previous_update(dt, ...) end
-    if not (mcl.playing() and mcl.authority()) then hooks = {} return end
-    since = since + (dt or 0)
-    if since < 0.1 then return end
-    local passed = math.min(since, 0.25)
-    since = 0
+    if not (mcl.playing() and mcl.authority()) then hooks, last_at = {}, {} return end
+    local passed = math.min(dt or 0, 0.25)          -- every frame: a sprint crosses the string in a tenth of a second
     for k, t in pairs(snipped) do snipped[k] = t > passed and t - passed or nil end
     for k, h in pairs(hooks) do
         local x, y, z = h[1], h[2], h[3]
@@ -166,5 +175,8 @@ function on_update(dt, ...)
             set_hook(x, y, z, h.hold > 0)
             h.hold = math.max(0, h.hold - passed)
         end
+    end
+    if next(hooks) then
+        for _, p in ipairs(entities.get_players()) do last_at[p.name] = { p.x, p.y, p.z } end
     end
 end

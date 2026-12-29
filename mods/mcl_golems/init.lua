@@ -67,6 +67,8 @@ entities.register("mcl:snow_golem", {
         if item ~= "shears" or self.data.sheared then return false end
         self.data.sheared = true
         mcl.sound("mcl_tools_shears_cut", { self:get_pos() }, 0.8)
+        local x, y, z = self:get_pos()
+        engine.drop_item("carved_pumpkin", 1, x, y + 1.5, z)                -- (1.16: it comes off whole)
         if not mcl.player_creative(player) then mcl.tell(player, "wear_held", 1) end
         return true
     end,

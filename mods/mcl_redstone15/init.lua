@@ -34,12 +34,13 @@ local function container_signal(x, y, z)
     local name = get(x, y, z)
     if mcl.analog_blocks[name] then return mcl.analog_blocks[name](x, y, z) end
     if name == "jukebox" then
-        return tonumber((engine.get_storage("mcl:juke:" .. x .. "," .. y .. "," .. z) or ""):match("^disc_(%d+)$")) or 0
+        local disc = tonumber((engine.get_storage("mcl:juke:" .. x .. "," .. y .. "," .. z) or ""):match("^disc_(%d+)$")) or 0
+        return disc == 9 and 13 or disc                              -- (1.16: the bastion disc reads 13)
     end
     if name == "cake" then return 14 end                    -- (1.8) two for each slice left
     local eaten = name:match("^cake_(%d)$")
     if eaten then return 14 - 2 * tonumber(eaten) end
-    if name == "item_frame" or name == "item_frame_floor" or name == "item_frame_ceiling" then                             -- (1.8) by how its item is turned
+    if mcl.is_frame and mcl.is_frame(name) then             -- (1.8) by how its item is turned
         local d = engine.get_block_data(x, y, z)
         local v = type(d) == "table" and d.values or {}
         return v.item and (tonumber(v.turn) or 0) + 1 or 0

@@ -106,34 +106,51 @@ end
 local BEHIND = { [0] = { 0, 1 }, [1] = { -1, 0 }, [2] = { 0, -1 }, [3] = { 1, 0 } }
 mcl.item("item_frame_item", "Item Frame", "mcl_item_frame.png")
 mcl.shaped("item_frame_item", 1, { "sss", "sls", "sss" }, { s = "stick", l = "leather" })
-engine.register_block("item_frame", 1, 1, 1, "mcl_item_frame_block.png", nil, {
-    description = "Item Frame", model = "models/mcl_item_frame.json", rotation = "facing", walkable = false,
-    transparent = true, cutout = true, hardness = 0, drops = "", pick = "item_frame_item", in_creative = false,
-    selection_box = { 0.125, 0.125, 0.875, 0.875, 0.875, 1 }, waterloggable = false,
-})
--- (1.13) frames lie on floors and hang under ceilings too
-for side, box in pairs({ floor = { 0.125, 0, 0.125, 0.875, 0.125, 0.875 }, ceiling = { 0.125, 0.875, 0.125, 0.875, 1, 0.875 } }) do
-    engine.register_block("item_frame_" .. side, 1, 1, 1, "mcl_item_frame_block.png", nil, {
-        description = "Item Frame", model = "models/mcl_item_frame_" .. side .. ".json", walkable = false,
-        transparent = true, cutout = true, hardness = 0, drops = "", pick = "item_frame_item", in_creative = false,
-        selection_box = box, waterloggable = false,
-    })
+-- (1.13) frames lie on floors and hang under ceilings too. (1.16) each can be Invisible (only what it holds
+-- shows) and Fixed (not turned, emptied, knocked off or blown up; creative players can still break it): the
+-- block's name says which, so it stays through saving, and every player sees the same.
+local FRAMES = {}                        -- block name -> { side, flat, invisible, fixed }
+local FRAME_NAMES = {}
+local SIDES = { wall = "", floor = "_floor", ceiling = "_ceiling" }
+local BOXES = { wall = { 0.125, 0.125, 0.875, 0.875, 0.875, 1 }, floor = { 0.125, 0, 0.125, 0.875, 0.125, 0.875 },
+                ceiling = { 0.125, 0.875, 0.125, 0.875, 1, 0.875 } }
+function mcl.frame_name(side, invisible, fixed)
+    return "item_frame" .. SIDES[side] .. (invisible and "_hidden" or "") .. (fixed and "_fixed" or "")
 end
-local FLAT = { item_frame_floor = -1, item_frame_ceiling = 1 }       -- where what it hangs on is
-local function is_frame(n) return n == "item_frame" or FLAT[n] ~= nil end
+for _, side in ipairs({ "wall", "floor", "ceiling" }) do
+    for _, invisible in ipairs({ false, true }) do
+        for _, fixed in ipairs({ false, true }) do
+            local name = mcl.frame_name(side, invisible, fixed)
+            FRAMES[name] = { side = side, invisible = invisible, fixed = fixed,
+                             flat = side == "floor" and -1 or side == "ceiling" and 1 or nil }
+            FRAME_NAMES[#FRAME_NAMES + 1] = name
+            engine.register_block(name, 1, 1, 1, "mcl_item_frame_block.png", nil, {
+                description = "Item Frame", model = "models/mcl_item_frame" .. SIDES[side] .. (invisible and "_hidden" or "") .. ".json",
+                rotation = side == "wall" and "facing" or nil, walkable = false, transparent = true, cutout = true,
+                hardness = fixed and -1 or 0, drops = "", pick = "item_frame_item", in_creative = false,
+                selection_box = BOXES[side], waterloggable = false,
+            })
+        end
+    end
+end
+local function is_frame(n) return FRAMES[n] ~= nil end
+mcl.is_frame, mcl.frame_names = function(n) return FRAMES[n] end, FRAME_NAMES
 engine.register_item_use("item_frame_item", function(pointed)
     local u, a = pointed.under, pointed.above
     if not u or not a or pointed.repeat_click or not engine.is_opaque(u.x, u.y, u.z)
        or not engine.is_replaceable(a.x, a.y, a.z) then return false end
+    local _, _, tag = hotbar.get_slot(hotbar.get_active_slot())      -- (a frame given with EntityTag keeps it)
+    local flags = tools.read_data(tag or "").frame or ""
+    local invisible, fixed = flags:find("invisible") ~= nil, flags:find("fixed") ~= nil
     if a.y ~= u.y then
-        engine.set_block(a.x, a.y, a.z, a.y > u.y and "item_frame_floor" or "item_frame_ceiling")
+        engine.set_block(a.x, a.y, a.z, mcl.frame_name(a.y > u.y and "floor" or "ceiling", invisible, fixed))
         mcl.sound("mcl_made_frame_place", { a.x + 0.5, a.y + 0.5, a.z + 0.5 }, 0.8)
         if not engine.is_creative() then mcl.game_cmd.use_held("item_frame_item") end
         return true
     end
     local f = ({ ["0,-1"] = 0, ["1,0"] = 1, ["0,1"] = 2, ["-1,0"] = 3 })[(a.x - u.x) .. "," .. (a.z - u.z)]
     if not f then return false end
-    engine.set_block_meta(a.x, a.y, a.z, "item_frame", f)
+    engine.set_block_meta(a.x, a.y, a.z, mcl.frame_name("wall", invisible, fixed), f)
     mcl.sound("mcl_made_frame_place", { a.x + 0.5, a.y + 0.5, a.z + 0.5 }, 0.8)
     if not engine.is_creative() then mcl.game_cmd.use_held("item_frame_item") end
     return true
@@ -166,12 +183,13 @@ local function show(x, y, z)
     local map = mcl.is_map and mcl.is_map(item) and mcl.map_id(meta)   -- (1.7: a map fills the whole block face)
     if map then mcl.map_framed(map, meta) end
     local angle = map and (turn % 4) * 90 or turn * 45
+    local frame = FRAMES[get(x, y, z)]
+    if not frame then hide(x, y, z) return end
+    local flat = frame.flat
     if shown[k] and shown[k]:is_alive() then
-        local flat = FLAT[get(x, y, z)]
         if shown[k].set_rotation then shown[k]:set_rotation(flat and 90 * flat or 0, angle) end
         return
     end
-    local flat = FLAT[get(x, y, z)]
     local b = flat and { 0, 1 } or BEHIND[(tonumber(engine.get_metadata(x, y, z)) or 0) % 4]
     local out = map and 0.362 or 0.3        -- (a map lies just in front of the frame)
     local e
@@ -203,7 +221,8 @@ end
 -- (1.8) a right click on a full frame turns what is in it an eighth
 function mcl.world_cmd.turn_frame(who, x, y, z)
     local item, meta = framed(x, y, z)
-    if not is_frame(get(x, y, z)) or not item or not mcl.near(who, x + 0.5, y + 0.5, z + 0.5) then return end
+    local frame = FRAMES[get(x, y, z)]
+    if not frame or frame.fixed or not item or not mcl.near(who, x + 0.5, y + 0.5, z + 0.5) then return end
     local turn = tonumber(((engine.get_block_data(x, y, z) or {}).values or {}).turn) or 0
     engine.set_block_data(x, y, z, { values = { item = item, meta = meta, turn = (turn + 1) % 8 } })
     mcl.sound("mcl_made_frame_turn", { x + 0.5, y + 0.5, z + 0.5 }, 0.8)
@@ -211,6 +230,8 @@ function mcl.world_cmd.turn_frame(who, x, y, z)
 end
 
 function mcl.world_cmd.frame(who, x, y, z, item, meta)
+    local frame = FRAMES[get(x, y, z)]
+    if frame and frame.fixed then return end
     if is_frame(get(x, y, z)) and framed(x, y, z) then return mcl.world_cmd.turn_frame(who, x, y, z) end
     if not is_frame(get(x, y, z)) or framed(x, y, z) or item == "" or item == "air"
        or not mcl.near(who, x + 0.5, y + 0.5, z + 0.5) then return end
@@ -220,12 +241,17 @@ function mcl.world_cmd.frame(who, x, y, z, item, meta)
     show(x, y, z)
 end
 
-engine.register_abm({ label = "item frames", nodenames = { "item_frame", "item_frame_floor", "item_frame_ceiling" }, interval = 1, chance = 1,
+-- what commands read and change: a frame's item, its turn, and the two flags
+function mcl.frame_show(x, y, z) hide(x, y, z) show(x, y, z) end
+engine.register_abm({ label = "item frames", nodenames = FRAME_NAMES, interval = 1, chance = 1,
     run_at_every_load = true,
     action = function(x, y, z, name, meta)
         local b = BEHIND[(tonumber(meta) or 0) % 4]
-        local flat = FLAT[name]
-        local held
+        local frame = FRAMES[name]
+        if not frame then return end
+        local flat = frame.flat
+        local held = frame.fixed
+        if held then show(x, y, z) return end
         if flat then held = engine.is_opaque(x, y + flat, z) else held = engine.is_opaque(x + b[1], y, z + b[2]) end
         if not held then           -- its wall has gone
             empty_frame(x, y, z)
@@ -260,7 +286,9 @@ function on_block_broken(x, y, z, block, meta, player, ...)
         end
         if is_frame(block) then
             -- (hitting a frame that holds something takes the thing out and leaves the frame)
-            if framed(x, y, z) then
+            if FRAMES[block].fixed then                     -- (only a creative player gets this far)
+                empty_frame(x, y, z, player)
+            elseif framed(x, y, z) then
                 empty_frame(x, y, z, player)
                 engine.set_block_meta(x, y, z, block, tonumber(meta) or 0)
             else
@@ -354,7 +382,7 @@ end
 local previous_chat = on_chat_command
 function on_chat_command(text, ...)
     local cmd, rest = text:match("^/?(%a+)%s*(.*)$")
-    local function say(m) if ui and ui.add_message then ui.add_message(m) end end
+    local function say(m) chat.send(tostring(m)) end
     if cmd == "difficulty" and rest == "lock" then            -- (1.8: held for this world from then on)
         if not mcl.authority() then say("Only the host can lock the difficulty.")
         elseif (mcl.load("mcl:difficulty_lock") or "") ~= "" then say("The difficulty is already locked.")

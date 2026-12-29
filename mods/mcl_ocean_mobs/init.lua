@@ -102,7 +102,7 @@ for kind, f in pairs(FISH) do
     entities.register(name, {
         hitbox = f.box, health = 3, model = "mcl_" .. f.model .. ".geo.json",
         texture = kind == "tropical_fish" and "mcl_tropical_fish_1.png" or "mcl_" .. kind .. "_mob.png",
-        gravity = false, despawn = true,
+        gravity = false, despawn = true, despawn_distance = 64,      -- (1.16: fish go sooner)
         drops = kind == "pufferfish" and { { "pufferfish", 1, 1 } } or { { f.drop, 1, 1 }, { "bone_meal", 0, 0 } },
         on_save = function(self) return self.data end,
         on_spawn = function(self, data)
@@ -808,7 +808,7 @@ function on_update(dt, ...)
         if phantom_timer >= 45 then
             phantom_timer = 0
             local t = sky.get_time()
-            if not (t >= 0.5 and t < 0.98) and not peaceful() then
+            if not (t >= 0.5 and t < 0.98) and not peaceful() and engine.get_shared("gamerule.doInsomnia") ~= "false" then
                 for _, p in ipairs(entities.get_players()) do
                     local x, y, z = floor(p.x), floor(p.y), floor(p.z)
                     local awake = days_awake(p.name)

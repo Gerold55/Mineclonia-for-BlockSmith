@@ -8,7 +8,7 @@ every outside asset is credited.
 The version contents come from the Java Edition pages on the Minecraft Wiki (minecraft.wiki), read in December 2026.
 They list what each version added; changes to things that already existed are mostly not listed.
 
-**Next up:** 1.15 (Buzzy Bees). Some smaller changes are still listed under 1.11 to 1.13.
+**Next up:** 1.16.2 (the Piglin Brute), then 1.17. Some smaller changes are still listed under 1.11 to 1.13.
 
 **Waiting on your computer:**
 - Build the engine with the weather fix (`far` renamed), and paste any further errors.
@@ -43,7 +43,9 @@ not that every detail behaves as it did in that version.
 | 1.12 | main additions done; some smaller changes missing, listed under it |
 | 1.13 | main additions done; some smaller changes missing, listed under it |
 | 1.14 | main additions done; some smaller things missing, listed under it |
-| 1.15 to 26.4 | not started, apart from a few things done early |
+| 1.15 | main additions done; some smaller things missing, listed under it |
+| 1.16 | done; what is missing or simpler is listed under it |
+| 1.16.2 to 26.4 | not started, apart from a few things done early |
 
 Known differences: the book editor only adds and removes at the end of a page, other players don't yet see your eating pose, dyed leather shows its default brown when held or dropped, mirrors don't show a creature's armour or held item, and fireworks are drawn by their sparks only (they don't light up the ground). The Ender Dragon now flies and fights like Minecraft's, but hits on its head don't yet count for more than hits on its body.
 
@@ -496,22 +498,38 @@ Also: the jigsaw block, open barrels, the trader's night-time invisibility, rava
 
 Missing or simpler than Minecraft:
 - Jigsaw pools are structures saved with a structure block, not data pack template pools. The Generate button is from 1.16 (in 1.14 only world generation used jigsaws), and the game's own villages aren't built with them.
-- Data pack loot tables: `copy_state`, `copy_nbt` and the explorer-map functions do nothing. Block tables apply when a player mines, not to explosions or pistons. A fishing table only works through `/loot ... fish`, not a real rod.
+- Data pack loot tables: `copy_nbt` and the explorer-map functions do nothing. Block tables apply when a player mines, not to explosions or pistons. A fishing table only works through `/loot ... fish`, not a real rod.
 - Horse armour can only be enchanted with `/give ...{Enchantments:[...]}`, as in Minecraft. Living horses drown when held under water, and Respiration lengthens their breath.
 - On a dedicated server, which keeps no light, patrols check for nearby lamps instead of the real light level.
 
 ### 1.15 Buzzy Bees (2019)
-- [ ] Blocks: Beehive, Bee nest, Honey block, Honeycomb block
-- [ ] Items: Honey bottle, Honeycomb
-- [ ] Mobs: Bee
-- [ ] Gameplay: Control
+- [x] Blocks: Beehive, Bee nest, Honey block, Honeycomb block
+- [x] Items: Honey bottle, Honeycomb
+- [x] Mobs: Bee
+- [x] Gameplay: Control (Toggle Sneak and Toggle Sprint, in Settings)
+
+Also: nests on oak and birch trees, pollinating crops, silk-touching a hive with its bees, comparators on hives, the changes to existing things (composter recipe, shift-click into a crafting table, golem repair and cracks, baby spawn eggs on adults, dispensers, and the rest), `/data ... storage`, `/execute if predicate` and `store storage`, data pack predicates, `/schedule ... append`, `/spectate`, the new game rules, anvil and grindstone statistics and the three bee advancements.
+
+Missing or simpler than Minecraft:
+- The old `execute <who> <x y z> <command>` form still works too.
+- Yiddish, and Mojang's changes to chunk saving and rendering, don't apply to this engine.
 
 ### 1.16 Nether Update (2020)
-- [ ] Blocks: Ancient debris, Basalt, Blackstone, Block of netherite, Chain, Chiseled Nether bricks, Cracked Nether bricks, Crimson and warped fungi, Crimson and warped nylium, Crimson and warped planks, Crimson, Warped roots, Crimson and warped stems, Crying obsidian, Gilded blackstone, Hyphae, Lodestone, Nether gold ore, Nether sprouts, Quartz bricks, Respawn anchor, Shroomlight, Soul campfire, Soul fire, Soul lantern, Soul torch, Soul soil, Target, Twisting vines, Warped wart block, Weeping vines
-- [ ] Items: Lodestone compass, Music disc, Netherite armor, Netherite, Axe, Hoe, Pickaxe, Shovel, Sword, Netherite ingot, Netherite scrap, Snout banner pattern, Warped fungus on a stick
-- [ ] Mobs: Hoglin, Piglin, Strider, Zoglin
-- [ ] World generation: Biome, Structure
-- [ ] Gameplay: Bartering, Enchanting, Material
+- [x] Blocks: Ancient debris, Basalt, Blackstone, Block of netherite, Chain, Chiseled Nether bricks, Cracked Nether bricks, Crimson and warped fungi, Crimson and warped nylium, Crimson and warped planks, Crimson, Warped roots, Crimson and warped stems, Crying obsidian, Gilded blackstone, Hyphae, Lodestone, Nether gold ore, Nether sprouts, Quartz bricks, Respawn anchor, Shroomlight, Soul campfire, Soul fire, Soul lantern, Soul torch, Soul soil, Target, Twisting vines, Warped wart block, Weeping vines
+- [x] Items: Lodestone compass, Music disc, Netherite armor, Netherite, Axe, Hoe, Pickaxe, Shovel, Sword, Netherite ingot, Netherite scrap, Snout banner pattern, Warped fungus on a stick
+- [x] Mobs: Hoglin, Piglin, Strider, Zoglin
+- [x] World generation: Biome, Structure
+- [x] Gameplay: Bartering, Enchanting, Material
+
+Also: the smithing table upgrade, Soul Speed, the four new Nether biomes with their fog, particles and sounds, bastions, ruined portals and Nether fossils, the 1.16 advancements, `/attribute`, `/locatebiome`, `/spreadplayers ... under`, the `forgiveDeadPlayers` and `universalAnger` game rules, F3+N and F3+F4, Game Rules on the Create World screen, Chat Line Spacing, Chat Delay and Entity Distance, data pack smithing recipes, triggers, tags and predicates, and `/effect` on mobs. After 1.16: every effect on mobs, lava and fire hurting them, flowing water and lava carrying creatures and items, Invisible and Fixed item frames, number game rules on Create World, and Nether ambient and "mood" sounds.
+
+Missing or simpler than Minecraft:
+- The music disc is "Gilded Stomp", a track of this game's own, not Pigstep. All 1.16 sounds and music are synthesised for this game.
+- Warped wood and plants are purple, because Pixel Perfection draws them that way.
+- `/attribute` knows max health, movement speed, attack damage, knockback resistance and luck; on mobs only health and speed.
+- Every effect can be put on a mob. As in Minecraft, several (haste, nausea, hunger, night vision, luck...) change
+  nothing for a mob.
+- Item frames are blocks here, not entities: `/data` finds them with `@e[type=item_frame]` or by their position.
 
 ### 1.16.2 (2020)
 - [ ] Mobs: Piglin brute
@@ -614,6 +632,8 @@ Missing or simpler than Minecraft:
 
 - [x] (1.13) Waterlogging for any block that asks, currents, swimming, per-biome water colour, LBMs on newly made chunks. Fixed: one number as a particle `spread` was ignored, and plants showed a thin cross above them
 - [x] (1.14) `platform` blocks, `engine.set_plant_waterlogging`, furnaces that only cook some things. Fixed: turned see-through blocks such as vines were drawn as water
+- [x] (1.15) Blocks that slow or stop you (`speed_factor`, `jump_factor`, `wall_slide`), `engine.register_gamerule`, Toggle Sneak and Toggle Sprint, `self.natural` on mobs that spawned by themselves, `effects.keep_hidden`, `advancements.has_criterion`
+- [x] (1.16) Model animation and pictures that move on blocks, `float_depth`, `despawn_distance`, `set_max_health`, `set_speed_factor`, `set_push_rule`, `set_path_through`, `texture_variants`, chat spacing and delay, entity distance, `on_debug_key` for F3+N and F3+F4
 - [x] Block rules: what the engine guesses about a block is data a game can change
 - [x] `chunk:keep_caves_out`: caves leave a generator's buildings alone
 - [x] Hold-to-use items (`consumables`) and posing the item in the hand

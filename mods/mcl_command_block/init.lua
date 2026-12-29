@@ -21,6 +21,8 @@ local function select_players(word, at)
     local kind, args = word:match("^@([par])(.*)$")
     if not kind then
         for _, p in ipairs(players) do if p.name:lower() == word:lower() then return { p } end end
+        -- (a spectator is in nobody's list, but can still name themselves)
+        if at.who and word == at.who then return { { name = at.who, x = at[1], y = at[2], z = at[3] } } end
         return {}
     end
     local a = {}
@@ -79,14 +81,17 @@ local function select_any(word, at)
     local list = {}
     local function take(entry, what, named)
         local d = sqrt((entry.x - x) ^ 2 + (entry.y - y) ^ 2 + (entry.z - z) ^ 2)
-        if kind and (what == kind) == neg then return end
+        if kind then
+            local is = kind:sub(1, 1) == "#" and mcl.entity_tagged and mcl.entity_tagged(kind, what) or what == kind
+            if is == neg then return end
+        end
         if a.name and (named == a.name:gsub("^!", "")) == (a.name:sub(1, 1) == "!") then return end
         if (a.r and d > (tonumber(a.r) or 0)) or (a.rm and d < (tonumber(a.rm) or 0)) then return end
         list[#list + 1] = { p = entry, d = d }
     end
     for _, p in ipairs(entities.get_players()) do take(p, "player", p.name) end
     for _, e in ipairs(entities.get_all()) do
-        local what = tostring(e.name):gsub("^mcl:", "")
+        local what = tostring(e.name):gsub("^mcl:", ""):gsub("_visual$", "")   -- (a flying arrow is "arrow")
         if e:is_alive() and not UNSEEN_THINGS[what] then
             local ex, ey, ez = e:get_pos()
             take({ name = what, x = ex, y = ey, z = ez, e = e }, what, e.data and e.data.name or "")
@@ -100,18 +105,28 @@ local function select_any(word, at)
 end
 -- (1.13) nbt={...} and nbt=!{...} in any selector: matched against mcl.entity_nbt (mcl_datapacks)
 local snbt = require("snbt")
+mcl.selector_filters = {}          -- key -> function(entry, value) -> does it pass
 local function with_nbt(base)
     return function(word, at)
         local head, args = tostring(word):match("^(@%a)%[(.*)%]$")
-        if not (head and args:find("nbt=", 1, true)) then return base(word, at) end
-        local tests, rest, count = {}, {}, nil
+        if not head then return base(word, at) end
+        local extra = args:find("nbt=", 1, true) or args:find("predicate=", 1, true)
+        for key in args:gmatch("([%a_]+)%s*=") do extra = extra or mcl.selector_filters[key] or key == "sort" end
+        if not extra then return base(word, at) end
+        local tests, rest, count, asked, filters, sort = {}, {}, nil, {}, {}, nil
         for _, piece in ipairs(snbt.split(args)) do
+            local key, value = piece:match("^%s*([%a_]+)%s*=%s*(.-)%s*$")
             local text = piece:match("^nbt%s*=%s*(.+)$")
             if text then
                 local no = text:sub(1, 1) == "!"
                 local pattern = snbt.decode(no and text:sub(2) or text)
                 if type(pattern) ~= "table" then return {} end
                 tests[#tests + 1] = { pattern, no }
+            elseif piece:match("^predicate%s*=") then                -- (1.15: a data pack's predicate)
+                local id = piece:match("=%s*(.+)$") or ""
+                asked[#asked + 1] = { id:gsub("^!", ""), id:sub(1, 1) == "!" }
+            elseif key == "sort" then sort = value
+            elseif mcl.selector_filters[key] then filters[#filters + 1] = { mcl.selector_filters[key], value }
             elseif piece:match("^c%s*=") or piece:match("^limit%s*=") then count = tonumber(piece:match("=%s*(-?%d+)"))
             else rest[#rest + 1] = piece end
         end
@@ -122,7 +137,20 @@ local function with_nbt(base)
         for _, p in ipairs(base(#rest > 0 and (head .. "[" .. table.concat(rest, ",") .. "]") or head, at)) do
             local nbt, ok = mcl.entity_nbt and mcl.entity_nbt(p) or {}, true
             for _, t in ipairs(tests) do if snbt.matches(t[1], nbt) == t[2] then ok = false break end end
+            for _, t in ipairs(asked) do
+                if not ok then break end
+                if (mcl.predicate_holds and mcl.predicate_holds(t[1], p, at) or false) == t[2] then ok = false end
+            end
+            for _, t in ipairs(filters) do
+                if not ok then break end
+                ok = t[1](p, t[2]) and true or false
+            end
             if ok then out[#out + 1] = p end
+        end
+        if sort == "random" or (head == "@r" and #filters > 0) then
+            for i = #out, 2, -1 do local j = random(i) out[i], out[j] = out[j], out[i] end
+        elseif sort == "furthest" then
+            for i = 1, floor(#out / 2) do out[i], out[#out - i + 1] = out[#out - i + 1], out[i] end
         end
         local most = count and math.abs(count) or ((head == "@p" or head == "@r") and 1) or #out
         while #out > most do table.remove(out) end
@@ -149,7 +177,7 @@ local function coord(word, here)
     return tonumber(word)
 end
 
-function mcl.game_cmd.say(text) if ui and ui.add_message then ui.add_message(tostring(text)) end end
+function mcl.game_cmd.say(text) chat.send(tostring(text), 1, 1, 1) end
 function mcl.game_cmd.slain() mcl.damage(1000, "You were killed") end
 function mcl.game_cmd.cleared() mcl.clear_inventory() end
 
@@ -160,9 +188,17 @@ function COMMANDS.say(a, at) mcl.tell_all("say", "[@] " .. table.concat(a, " "))
 function COMMANDS.give(a, at)
     local who = select_players(a[1] or "", at)
     local item, n = a[2], math.max(1, math.min(64, tonumber(a[3]) or 1))
+    local tag = item and item:match("%b{}$")                    -- (item{Enchantments:[{id:protection,lvl:4}]})
+    if tag then item = item:sub(1, -#tag - 1) end
+    item = item and item:gsub("^minecraft:", "")
     if #who == 0 then return false, "nobody matched" end
     if not item or (engine.get_block_id(item) or 0) == 0 then return false, "no such item" end
-    for _, p in ipairs(who) do mcl.tell(p.name, "give", item, n) end
+    local meta = ""
+    for id, lvl in tostring(tag or ""):gmatch('id%s*:%s*"?([%w_:]+)"?%s*,%s*lvl%s*:%s*(%d+)') do
+        local id = id:gsub("^minecraft:", "")          -- (Lua 5.5: a loop's own name can't be given a new value)
+        if enchantments.exists(id) then meta = enchantments.with(meta, id, math.min(32767, tonumber(lvl))) end
+    end
+    for _, p in ipairs(who) do mcl.tell(p.name, "give", item, n, meta) end
     return true, "gave " .. n .. " " .. item .. " to " .. names(who)
 end
 function COMMANDS.tp(a, at)
@@ -245,7 +281,8 @@ function COMMANDS.gamemode(a, at)
     local who = select_players(a[2] or "@p", at)
     if not mode or #who == 0 or not engine.set_player_mode then return false, "gamemode <mode> <who>" end
     for _, p in ipairs(who) do
-        engine.set_player_mode(p.name, mode)
+        if mcl.mine(p.name) and engine.set_game_mode then engine.set_game_mode(mode)      -- (this game's own player)
+        else engine.set_player_mode(p.name, mode) end
         mcl.tell(p.name, "say", "Your game mode has been updated to " .. mode:sub(1, 1):upper() .. mode:sub(2) .. " Mode")   -- (1.9)
     end
     return true, names(who) .. " now " .. mode
@@ -269,6 +306,7 @@ local function effect_id(n)
     end
 end
 function COMMANDS.effect(a, at)
+    if a[1] == "clear" and not a[2] then a = { "@s", "clear" } end          -- (1.15: yourself, if nobody is named)
     local who = select_players(a[1] or "", at)
     if #who == 0 then return false, "nobody matched" end
     if a[2] == "clear" then
@@ -297,7 +335,7 @@ function mcl.run_command(text, at)
     words = require("snbt").words((tostring(text):gsub("^%s*/", "")))     -- (spaces inside {..} and [..] stay)
     local name = table.remove(words, 1)
     local f = name and COMMANDS[name]
-    if not f then return false, name and ("unknown command: " .. name) or "" end
+    if not f then return false, name and ("Unknown or incomplete command, see below for error: " .. name .. "<--[HERE]") or "" end
     local ok, done, said = pcall(f, words, at)
     if not ok then print("[Command] " .. tostring(done)) return false, "that went wrong" end
     return done, said
@@ -309,7 +347,7 @@ function mcl.world_cmd.run_typed(who, text)
     for _, p in ipairs(entities.get_players()) do
         if p.name == who then
             local _, said = mcl.run_command(tostring(text), { p.x, p.y, p.z, who = who })
-            mcl.tell(who, "say", "[@] " .. (said or ""))
+            mcl.tell(who, "say", said or "")
         end
     end
 end
@@ -917,7 +955,7 @@ function on_chat_command(text, ...)
             mcl.save("mcl:entity_drops", value)
             engine.set_shared("gamerule.doEntityDrops", value)
         end
-        if ui and ui.add_message then ui.add_message("doEntityDrops = " .. (rule("doEntityDrops") and "true" or "false")) end
+        chat.send("doEntityDrops = " .. (rule("doEntityDrops") and "true" or "false"))
         return true
     end
     if after_rules then return after_rules(text, ...) end

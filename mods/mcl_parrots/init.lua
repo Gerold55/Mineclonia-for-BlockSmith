@@ -334,7 +334,8 @@ function on_update(dt, ...)
     end
     local p = engine.get_player_state()
     if p then
-        if mine_on() and ((p.jumping and not held) or p.feet_fluid or p.flying or (not p.on_ground and p.vy < -6)) then
+        local riding = require("riding")._active[engine.get_player_name()] or mcl.seats[engine.get_player_name()]   -- (1.15: they ride along)
+        if mine_on() and not riding and ((p.jumping and not held) or p.feet_fluid or p.flying or (not p.on_ground and p.vy < -6)) then
             mcl.ask_world("unshoulder")
         end
         held = p.jumping

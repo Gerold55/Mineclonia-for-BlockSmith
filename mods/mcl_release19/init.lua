@@ -37,10 +37,15 @@ function mcl.game_cmd.mend(points)
         end
     end
     if #can == 0 or points < 1 then return end
-    local pick = can[random(#can)]
-    local by = min(wear_of(pick.meta), points * 2)
-    pick.set(mended(pick.meta, by))
-    mcl.ask_world("mend_cost", math.ceil(by / 2))             -- (that much goes into the repair, not the bar)
+    -- (1.16) it all goes into mending, one thing after another, before any of it reaches the bar
+    local spent = 0
+    while #can > 0 and points - spent >= 1 do
+        local pick = table.remove(can, random(#can))
+        local by = min(wear_of(pick.meta), (points - spent) * 2)
+        pick.set(mended(pick.meta, by))
+        spent = spent + math.ceil(by / 2)
+    end
+    mcl.ask_world("mend_cost", spent)             -- (that much goes into the repair, not the bar)
 end
 
 local owed = {}

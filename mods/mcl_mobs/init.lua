@@ -921,8 +921,8 @@ end
 register_mob("mcl:creeper", {
     hitbox = { 0.6, 1.7 }, health = 20, model = "creeper.geo.json", texture = "mcl_creeper.png",
     animations = "quadruped.animation.json", despawn = true, drops = { { "gunpowder", 0, 2 } },
-    on_death = function(self)                                 -- (rarely: discs are mostly found in dungeons)
-        if math.random(40) == 1 and (not mcl.rule or mcl.rule("doMobLoot")) then
+    on_death = function(self, killer)                         -- (1.14: a disc only when a skeleton's arrow did it)
+        if killer == "skeleton" and (not mcl.rule or mcl.rule("doMobLoot")) then
             local x, y, z = self:get_pos()
             engine.drop_item("disc_" .. math.random(8), 1, x, y + 0.5, z)
         end
@@ -1132,12 +1132,19 @@ local CARRY = {                          -- block -> the picture it is carried w
     dirt = "mcl_dirt", grass = "mcl_dirt", sand = "mcl_sand", gravel = "mcl_gravel", tnt = "mcl_tnt_side",
     cactus = "mcl_cactus_side", pumpkin = "mcl_pumpkin_side", melon = "mcl_melon_side",
     dandelion = "mcl_dandelion", poppy = "mcl_poppy", mushroom_brown = "mcl_mushroom_brown",
-    mushroom_red = "mcl_mushroom_red", netherrack = "mcl_netherrack",           -- (1.10: endermen reach the Nether)
+    mushroom_red = "mcl_mushroom_red",
+    -- (1.16: the Nether's growths, not its netherrack)
+    crimson_nylium = "mcl_crimson_nylium", warped_nylium = "mcl_warped_nylium", crimson_roots = "mcl_crimson_roots",
+    warped_roots = "mcl_warped_roots", crimson_fungus = "mcl_crimson_fungus", warped_fungus = "mcl_warped_fungus",
 }
 local PLANTS = { dandelion = { grass = true, dirt = true }, poppy = { grass = true, dirt = true },
     mushroom_brown = { grass = true, dirt = true, stone = true }, mushroom_red = { grass = true, dirt = true, stone = true },
     cactus = { sand = true } }
-local FLAT = { dandelion = true, poppy = true, mushroom_brown = true, mushroom_red = true }
+local FLAT = { dandelion = true, poppy = true, mushroom_brown = true, mushroom_red = true, crimson_roots = true,
+    warped_roots = true, crimson_fungus = true, warped_fungus = true }
+for _, n in ipairs({ "crimson_roots", "warped_roots", "crimson_fungus", "warped_fungus" }) do
+    PLANTS[n] = { crimson_nylium = true, warped_nylium = true, netherrack = true, soul_soil = true }
+end
 
 -- the block in its arms: a little creature of its own that rides along
 register("mcl:held_block", {
@@ -1154,6 +1161,7 @@ register("mcl:held_block", {
 
 local function show_held(self)
     local block, held = self.data.carry, self.held
+    if block ~= self.kept then self.kept = block; self:set_persistent(block ~= nil) end     -- (1.16: one carrying stays)
     if held and (not held:is_alive() or not block) then held:remove(); self.held, held = nil, nil end
     if block and not held then
         local x, y, z = self:get_pos()

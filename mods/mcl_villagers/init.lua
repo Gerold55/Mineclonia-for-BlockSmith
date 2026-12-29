@@ -16,21 +16,6 @@ end
 
 local function night() local t = sky.get_time() return t > 0.04 and t < 0.5 end
 
-local function set_door(home, open)
-    local x, z = home.door[1], home.door[2]
-    for dy = 0, 1 do
-        local y = home.y + dy
-        local name = engine.get_block_name(x, y, z)
-        if DOOR[name] then
-            local meta = engine.get_metadata(x, y, z)
-            if (meta & 4 ~= 0) ~= open then
-                engine.set_block_meta(x, y, z, name, meta ~ 4)
-                if dy == 0 then mcl.sound(open and "doors_door_open" or "doors_door_close", { x + 0.5, y + 0.5, z + 0.5 }, 0.6) end
-            end
-        end
-    end
-end
-
 local function head_for(self, x, y, z, speed, dt)
     self.plan = (self.plan or 0) - dt
     if self.plan <= 0 then
@@ -45,35 +30,78 @@ local function indoors(home, x, z)
         and (x - ix - 0.5) ^ 2 + (z - iz - 0.5) ^ 2 < 9
 end
 
--- in or out through the door: to the step before it, open, through, shut
+-- (1.14) they open wooden doors on the way anywhere, and shut them behind: paths are planned through them
+local door_names
+local function openable()
+    if not door_names then
+        door_names = {}
+        for n in pairs(mcl.DOORS) do if not n:find("iron", 1, true) then door_names[#door_names + 1] = n end end
+    end
+    return door_names
+end
+local function swing_door(x, y, z, open)
+    for dy = -1, 1 do
+        local name = engine.get_block_name(x, y + dy, z)
+        if DOOR[name] and not name:find("iron", 1, true) then
+            local meta = engine.get_metadata(x, y + dy, z)
+            if (meta & 4 ~= 0) ~= open then
+                engine.set_block_meta(x, y + dy, z, name, meta ~ 4)
+                if name:find("bottom", 1, true) then
+                    mcl.sound(open and "doors_door_open" or "doors_door_close", { x + 0.5, y + dy + 0.5, z + 0.5 }, 0.6)
+                end
+            end
+        end
+    end
+end
+local function doors(self)
+    if not self.opens_doors then self.opens_doors = true; self:set_path_through(openable()) end
+    local x, y, z = self:get_pos()
+    -- in a doorway there is no room to shove past each other (two wedged in it for good): no pushing there
+    local by_door = false
+    for ox = -1, 1 do
+        for oz = -1, 1 do
+            if DOOR[engine.get_block_name(floor(x) + ox, floor(y + 0.1), floor(z) + oz)] then by_door = true end
+        end
+    end
+    if by_door ~= (self.by_door or false) then self.by_door = by_door; self:set_pushable(not by_door) end
+    local d = self.opened                -- one it opened: shut it once it is clear of it
+    if d and ((x - d[1] - 0.5) ^ 2 + (z - d[3] - 0.5) ^ 2 > 1.7 or math.abs(y - d[2]) > 1.5) then
+        swing_door(d[1], d[2], d[3], false)
+        self.opened = nil
+    end
+    if self:path_state() ~= "following" then return end
+    local vx, _, vz = self:get_velocity()
+    local l = math.sqrt((vx or 0) ^ 2 + (vz or 0) ^ 2)
+    local yaw = math.rad(self:get_yaw())
+    local dx, dz = math.cos(yaw), math.sin(yaw)
+    if l > 0.2 then dx, dz = vx / l, vz / l end
+    for _, far in ipairs({ 0.3, 0.75 }) do
+        local cx, cy, cz = floor(x + dx * far), floor(y + 0.1), floor(z + dz * far)
+        local name = engine.get_block_name(cx, cy, cz)
+        if DOOR[name] and not name:find("iron", 1, true) and engine.get_metadata(cx, cy, cz) & 4 == 0 then
+            if self.opened then swing_door(self.opened[1], self.opened[2], self.opened[3], false) end
+            swing_door(cx, cy, cz, true)
+            self.opened = { cx, cy, cz }
+            return
+        end
+    end
+end
+
+-- in or out through the door: to the other side of it (the path goes through the doorway)
 local function pass(self, home, goal, dt)
     local x, y, z = self:get_pos()
-    local start = goal == "inside" and home.outside or home.inside
     local finish = goal == "inside" and home.inside or home.outside
-    if self.passing ~= goal then
-        if (x - start[1] - 0.5) ^ 2 + (z - start[2] - 0.5) ^ 2 < 1 then
-            self.passing, self.passed = goal, 0
-            set_door(home, true)
-            self:stop()
-        else head_for(self, start[1] + 0.5, home.y, start[2] + 0.5, 1.5, dt) end
+    if self.passing ~= goal then self.passing, self.passed, self.plan = goal, 0, 0 end
+    self.passed = self.passed + dt
+    if (x - finish[1] - 0.5) ^ 2 + (z - finish[2] - 0.5) ^ 2 < 0.4 and math.abs(y - home.y) < 1.2 then
+        self.passing, self.stuck = nil, 0
+        self:stop()
         return
     end
-    self.passed = self.passed + dt
-    -- square up to the doorway first, or a shoulder catches on the frame
-    local mx, mz = home.door[1] + 0.5, home.door[2] + 0.5
-    local ux, uz = finish[1] - start[1], finish[2] - start[2]
-    local l = math.max(0.1, math.sqrt(ux * ux + uz * uz))
-    ux, uz = ux / l, uz / l
-    local along, aside = (x - mx) * ux + (z - mz) * uz, math.abs((z - mz) * ux - (x - mx) * uz)
-    if along < 0.3 and aside > 0.12 then self:walk_to(mx - ux * 0.8, mz - uz * 0.8, 1.2, 0.12)
-    else self:walk_to(finish[1] + 0.5, finish[2] + 0.5, 1.4, 0.3) end
-    local there = (x - finish[1] - 0.5) ^ 2 + (z - finish[2] - 0.5) ^ 2 < 0.4
-    if there or self.passed > 6 then
-        self.stuck = there and 0 or (self.stuck or 0) + 1
+    head_for(self, finish[1] + 0.5, home.y, finish[2] + 0.5, 1.5, dt)
+    if self.passed > 15 then                     -- (caught on something for good: put it there)
+        self.stuck, self.passed = (self.stuck or 0) + 1, 0
         if self.stuck >= 3 then self.stuck = 0; self:set_pos(finish[1] + 0.5, home.y, finish[2] + 0.5) end
-        set_door(home, false)
-        self.passing = nil
-        self:stop()
     end
 end
 
@@ -97,6 +125,32 @@ local function farm(self, dt, x, y, z)
     end
     if self.seek > 0 then return false end
     self.seek = 3
+    -- (1.16) spare seed goes into a composter nearby, and the bone meal onto the crop
+    if (d.food or 0) > 24 and mcl.compost then
+        local cx, cy, cz = math.floor(x), math.floor(y + 0.2), math.floor(z)
+        for dx = -3, 3 do
+            for dz = -3, 3 do
+                for dy = -1, 1 do
+                    local b = engine.get_block_name(cx + dx, cy + dy, cz + dz)
+                    if b == "composter_8" then
+                        engine.set_block(cx + dx, cy + dy, cz + dz, "composter")
+                        for ax = -4, 4 do
+                            for az = -4, 4 do
+                                local n = engine.get_block_name(cx + ax, cy, cz + az)
+                                if (n:find("^wheat_[0-6]$") or n:find("^carrots_[0-2]$") or n:find("^potatoes_[0-2]$"))
+                                   and mcl.fertilize then
+                                    mcl.fertilize(cx + ax, cy, cz + az)
+                                    return false
+                                end
+                            end
+                        end
+                        return false
+                    end
+                    if mcl.compost(cx + dx, cy + dy, cz + dz, "wheat_seeds") then d.food = d.food - 2 return false end
+                end
+            end
+        end
+    end
     if (d.food or 0) > 16 then                                   -- hand some to one who has little
         for _, e in ipairs(entities.in_radius(x, y, z, 8, "mcl:villager")) do
             if e.id ~= self.id and (e.data.food or 0) < 12 then
@@ -173,6 +227,9 @@ local function employment(self, dt)
     if self.job_in > 0 then return end
     self.job_in = 4 + random() * 2
     local x, y, z = self:get_pos()
+    -- (1.16) work is taken up by day and in peace, by walking to the block
+    local t = sky.get_time()
+    local may_take = t >= 0.5 and not (mcl.raid_near and mcl.raid_near(x, z))
     if d.site then
         local job = job_of(engine.get_block_name(d.site[1], d.site[2], d.site[3]))
         if not job or (d.career and job ~= d.career) then
@@ -185,11 +242,22 @@ local function employment(self, dt)
         return
     end
     if not d.career and OLD[d.job or ""] then d.career = OLD[d.job]; self.redress = true end
+    if not may_take then return end
     local p = search(x, y, z, 12, function(block, at)
         local job = job_of(block)
         return job ~= nil and (not d.career or job == d.career) and free(at, self)
     end)
     if p then
+        -- the one of that trade with the most experience has first call on it
+        if d.career then
+            for _, e in ipairs(entities.in_radius(p[1], p[2], p[3], 12, "mcl:villager")) do
+                if e.id ~= self.id and e.data.career == d.career and not e.data.site and (e.data.xp or 0) > (d.xp or 0) then return end
+            end
+        elseif (x - p[1] - 0.5) ^ 2 + (z - p[3] - 0.5) ^ 2 > 3.2 or math.abs(y - p[2]) > 2 then
+            self.job_in = 0.5
+            head_for(self, p[1] + 0.5, p[2], p[3] + 0.5, 1.2, 0.5)
+            return
+        end
         d.site, claimed[key(p)] = p, self
         if not d.career then
             d.career = job_of(engine.get_block_name(p[1], p[2], p[3]))
@@ -241,6 +309,14 @@ local function to_meeting(self, dt)
     return true
 end
 
+-- (1.15) a player wants the bed: whoever is in it gets up, and stays up a while
+function mcl.world_cmd.bed_kick(who, x, y, z)
+    if not mcl.near(who, x + 0.5, y + 0.5, z + 0.5, 8) then return end
+    for _, e in ipairs(entities.in_radius(x + 0.5, y + 0.5, z + 0.5, 2.2, "mcl:villager")) do
+        if e.abed then e.bed_kicked = 20 end
+    end
+end
+
 -- into bed, and up again in the morning
 local function get_up(self)
     if not self.abed then return end
@@ -279,6 +355,7 @@ if mcl.on_bell then
 end
 
 local function step(self, dt)
+    doors(self)
     local d = self.data
     local x, y, z = self:get_pos()
     if self.trading then                        -- stands still and looks at whoever is trading with it
@@ -301,7 +378,8 @@ local function step(self, dt)
     if self.redress then self.redress = nil dress(self) end
     self.alarm = self.alarm and self.alarm - dt
     if self.alarm and self.alarm <= 0 then self.alarm = nil end
-    if self.abed and (not night() or self.alarm) then get_up(self) end
+    self.bed_kicked = self.bed_kicked and self.bed_kicked > dt and self.bed_kicked - dt or nil
+    if self.abed and (not night() or self.alarm or self.bed_kicked) then get_up(self) end
     if self.alarm and home then
         if not indoors(home, x, z) then pass(self, home, "inside", dt) else self:stop() end
     elseif self.threat and self.threat:is_alive() and not (home and indoors(home, x, z)) then
@@ -314,7 +392,7 @@ local function step(self, dt)
     elseif home and night() then
         if self.abed then self:stop()
         elseif not indoors(home, x, z) or self.passing == "inside" then pass(self, home, "inside", dt)
-        elseif sleep(self, home, dt) then self.passing = nil
+        elseif not self.bed_kicked and sleep(self, home, dt) then self.passing = nil
         elseif self:path_state() ~= "following" then
             self.wait = (self.wait or 0) - dt
             if self.wait <= 0 then self.wait = 5 + random() * 8; self:look_at(x + random() - 0.5, z + random() - 0.5) end

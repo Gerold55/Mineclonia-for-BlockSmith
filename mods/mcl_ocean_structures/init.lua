@@ -46,7 +46,7 @@ local LOGS = { "tree", "spruce_tree", "birch_tree", "jungle_tree", "dark_oak_tre
 
 local function ship(rx, rz)
     local r = ST.stream(rx, rz, 1130)
-    if r() > 0.75 then return nil end
+    if r() > 0.62 then return nil end                 -- (1.16: fewer of them)
     local x, z = rx * SHIP + 24 + r(0, SHIP - 48), rz * SHIP + 24 + r(0, SHIP - 48)
     local b = mcl.terrain.biome(x, z)
     if not (ocean(b) or beach(b)) then return nil end
@@ -99,7 +99,7 @@ ST.add({ key = "sw", size = SHIP, reach = 16, make = ship, names = { "shipwreck"
 
 -- ---- ocean ruins ----
 local RUIN = 128
-engine.register_block("drowned_mark", 1, 1, 1, "mcl_stonebrick.png", nil,
+engine.register_block("drowned_mark", 1, 1, 1, "mcl_stone_bricks.png", nil,
     { description = "Drowned Mark", hardness = 2, drops = "", in_creative = false })
 engine.register_abm({ label = "ocean ruins get their drowned", nodenames = { "drowned_mark" }, interval = 1, chance = 1,
     action = function(x, y, z)
@@ -109,15 +109,15 @@ engine.register_abm({ label = "ocean ruins get their drowned", nodenames = { "dr
 
 local function ruin(rx, rz)
     local r = ST.stream(rx, rz, 1131)
-    if r() > 0.7 then return nil end
+    if r() > 0.56 then return nil end                 -- (1.16)
     local x, z = rx * RUIN + 20 + r(0, RUIN - 40), rz * RUIN + 20 + r(0, RUIN - 40)
     local b = mcl.terrain.biome(x, z)
     if not ocean(b) or height(x, z) > sea() - 5 then return nil end
     local P = ST.plan()
     local warm = b:find("warm") ~= nil
-    local main = warm and "sandstone" or "stonebrick"
-    local other = warm and "smooth_sandstone" or "mossy_stonebrick"
-    local third = warm and "sand" or "cracked_stonebrick"
+    local main = warm and "sandstone" or "stone_bricks"
+    local other = warm and "smooth_sandstone" or "mossy_stone_bricks"
+    local third = warm and "sand" or "cracked_stone_bricks"
     local function mix(bx, by, bz)
         local h = ST.hash(bx, by, bz, 62)
         return h < 0.55 and main or h < 0.82 and other or third

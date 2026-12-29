@@ -65,7 +65,12 @@ local function respawn()
     body:reset()
     P.air, P.dead, peak = 10, false, nil
     local x, y, z = spawn_point()
-    if x then engine.respawn_player(x, y, z, "overworld") end
+    -- (1.16) a respawn anchor's point is in the Nether, and works while the anchor has a charge
+    local anchored = mcl.load("mcl:spawn"):find(" anchor$") ~= nil
+    if x and anchored then
+        engine.respawn_player(x + 0.5, y + 1.1, z + 0.5, "mcl:nether")
+        mcl.ask_world("anchor_respawned", x, y, z)
+    elseif x then engine.respawn_player(x, y, z, "overworld") end
     save()
     mcl.ask_world("respawned")
 end
@@ -90,11 +95,12 @@ local TOLD = {
     ["You went up in flames"] = "went up in flames", ["You were struck by lightning"] = "was struck by lightning",
     ["You fell out of the world"] = "fell out of the world", ["You were pricked to death"] = "was pricked to death",
     ["You were poisoned"] = "was killed by magic", ["You were killed by magic"] = "was killed by magic",
-    ["You withered away"] = "withered away",        -- (1.13) ["You breathed the dragon's breath"] = "was killed by dragon breath",
+    ["You were stung to death"] = "was stung to death", ["You withered away"] = "withered away",        -- (1.13) ["You breathed the dragon's breath"] = "was killed by dragon breath",
     ["You were hurt"] = "was killed", ["You died"] = "died",
 }
 -- (1.5) what you were doing when it happened: who you had just been fighting, and what you fell from
 local clock, foe, climbed = 0, nil, nil
+local vine_heard
 local ESCAPING = {
     ["You burned in lava"] = "tried to swim in lava while trying to escape %s",
     ["You went up in flames"] = "was burnt to a crisp whilst fighting %s",
@@ -145,6 +151,7 @@ local function closed(chosen)
 end
 
 function death_open(reason)
+    if not over and engine.get_shared("gamerule.doImmediateRespawn") == "true" then respawn() return end   -- (1.15)
     local buttons = {}
     if not over then
         buttons[1] = { label = "Respawn" }
@@ -169,10 +176,15 @@ local unarmoured = { ["You were squished too much"] = true, ["You fell too far"]
 mcl.unarmoured = unarmoured
 local carry = 0        -- (health is whole hearts' halves: the fractions armour leaves are added up)
 local resisted = 0                    -- what Resistance has not yet let through
+-- (1.15) the game rules that turn a kind of hurt off
+local RULE_OF = { ["You fell too far"] = "fallDamage", ["You landed badly"] = "fallDamage", ["You drowned"] = "drowningDamage",
+    ["You burned in lava"] = "fireDamage", ["You went up in flames"] = "fireDamage", ["You discovered the floor was lava"] = "fireDamage" }
 function mcl.damage(amount, reason)
+    local rule = RULE_OF[reason]
+    if rule and engine.get_shared("gamerule." .. rule) == "false" then return end
     if P.dead or untouchable() or (P.guard or 0) > 0 or amount <= 0 then return end      -- (guard: just changed dimension)
     if foe_of(tostring(reason)) then foe = { foe_of(tostring(reason)), clock } end     -- (even if armour takes it all)
-    if mcl.armor and mcl.armor.hit and not unarmoured[reason] then mcl.armor.hit(amount) end
+    if mcl.armor and mcl.armor.hit and not unarmoured[reason] then mcl.armor.hit(amount, tostring(reason)) end
     if mcl.armor and not unarmoured[reason] and mcl.armor.points() > 0 then
         -- 1.9: a heavy blow gets through more of it; toughness (diamond) holds it off
         local points, tough = mcl.armor.points(), mcl.armor.toughness and mcl.armor.toughness() or 0
@@ -264,6 +276,12 @@ function mcl.eat(points, saturation)
     return true
 end
 
+-- drunk rather than eaten (1.15: honey): it goes down on a full stomach too
+function mcl.drink_food(points, saturation)
+    body:eat(points, saturation)
+    save()
+end
+
 -- cookies (Beta 1.4): wheat, a cocoa bean, wheat
 mcl.item("cookie", "Cookie")
 mcl.shaped("cookie", 8, { "wcw" }, { w = "wheat", c = "cocoa_beans" })
@@ -304,8 +322,9 @@ local function eaten(name, slot, count)
         body:absorb(name == "golden_apple" and 4 or 16)
         save()
     elseif name == "chorus_fruit" then mcl.eat(FOOD[name], SATURATION[name])     -- (eaten full or not)
-    elseif not mcl.eat(FOOD[name], SATURATION[name]) then return end
+    elseif not mcl.eat(FOOD[name], SATURATION[name]) and not engine.is_creative() then return end
     mcl.sound("mcl_hunger_eat", mouth(), 0.8)
+    if engine.is_creative() then count = 2 end                 -- (1.15: eaten in creative, and kept)
     local extra = EXTRA[name]
     if extra and extra.after then extra.after(name, meta) end
     if extra and extra.leaves then hotbar.set_slot(slot, extra.leaves, 1) return end
@@ -325,7 +344,7 @@ end
 local function edible(name)
     consumables.register(name, {
         can_use = function()                        -- a golden apple can be eaten on a full stomach
-            return not P.dead and not untouchable() and (ALWAYS[name] or name == "golden_apple" or name == "enchanted_golden_apple" or name == "chorus_fruit" or P.food < 20)
+            return not P.dead and (engine.is_creative() or not untouchable()) and (engine.is_creative() or ALWAYS[name] or name == "golden_apple" or name == "enchanted_golden_apple" or name == "chorus_fruit" or P.food < 20)
         end,
         on_bite = function() mcl.sound("mcl_hunger_bite", mouth(), 0.6, 0.9 + math.random() * 0.2) end,
         on_finish = eaten,
@@ -394,7 +413,7 @@ local function step(dt)
     last_at = { p.x, p.y, p.z }
 
     local at = engine.get_block_name(math.floor(p.x), math.floor(p.y + 0.1), math.floor(p.z))
-    local on_ladder = at == "ladder" or at == "vine" or at == "scaffolding"
+    local on_ladder = at == "ladder" or at == "vine" or at == "scaffolding" or at:find("_vines") ~= nil
     if not on_ladder and at:find("trapdoor", 1, true) then            -- (1.9) an open one carries a ladder on up
         local bx, by, bz = math.floor(p.x), math.floor(p.y + 0.1), math.floor(p.z)
         if engine.get_block_name(bx, by - 1, bz) == "ladder" and mcl.trapdoor_over_ladder
@@ -426,7 +445,9 @@ local function step(dt)
     timer.hot = (timer.hot or 0) - dt
     if timer.hot <= 0 then
         local head = engine.get_block_name(math.floor(p.x), math.floor(p.y + 1.2), math.floor(p.z))
-        if at == "fire" or head == "fire" then
+        if at == "soul_fire" or head == "soul_fire" then             -- (1.16: soul fire burns twice as hard)
+            timer.hot = 0.5; mcl.damage(2, "You went up in flames")
+        elseif at == "fire" or head == "fire" then
             timer.hot = 0.5; mcl.damage(1, "You went up in flames")
         else
             for _, d in ipairs({ { 0.38, 0 }, { -0.38, 0 }, { 0, 0.38 }, { 0, -0.38 } }) do
@@ -443,10 +464,27 @@ local function step(dt)
     if on_ladder then
         local here = engine.get_block_name(math.floor(p.x), math.floor(p.y + 0.2), math.floor(p.z))
         climbed = { here:find("vine") and "vine" or "ladder", clock }
+        -- (1.16) vines rustle as they are climbed
+        if here:find("vine") and math.abs(p.vy) > 0.5 and clock - (vine_heard or 0) > 0.45 then
+            vine_heard = clock
+            mcl.sound("default_grass_footstep", { p.x, p.y, p.z }, 0.5)
+        end
     end
 
     -- falling
-    if p.flying or on_ladder or p.feet_fluid or (mcl.in_web and mcl.in_web(p.x, p.y, p.z)) then
+    local stuck = false                                     -- (1.15: sliding down the side of honey is no fall)
+    if not p.on_ground and p.vy < 0 and p.vy > -1.6 then
+        for _, d in ipairs({ { 0.38, 0 }, { -0.38, 0 }, { 0, 0.38 }, { 0, -0.38 } }) do
+            for _, up in ipairs({ 0.1, 1.0 }) do
+                if engine.get_block_name(math.floor(p.x + d[1]), math.floor(p.y + up), math.floor(p.z + d[2])) == "honey_block" then stuck = true end
+            end
+        end
+    end
+    if stuck then
+        peak = p.y
+        mcl.honey_slide = (mcl.honey_slide or 0) + dt
+        if mcl.honey_slide > 0.5 then mcl.honey_slide = -0.5; mcl.ask_world("honey_slide", p.x, p.y, p.z) end
+    elseif p.flying or on_ladder or p.feet_fluid or (mcl.in_web and mcl.in_web(p.x, p.y, p.z)) then
         peak = nil
     elseif effects.has(nil, "base:slow_falling") then       -- (1.13: a feather's fall hurts nobody)
         peak = nil
@@ -459,7 +497,7 @@ local function step(dt)
             and not (i and i.sneak)
         local spring = effects.has(nil, "base:jump_boost") or 0            -- (1.8) a block less per level
         local under = engine.get_block_name(math.floor(p.x), math.floor(p.y - 0.1), math.floor(p.z))
-        local soft = under == "hay_bale" and 0.2 or (mcl.is_bed and mcl.is_bed(under) and 0.5) or 1   -- (1.9; 1.12 beds)
+        local soft = (under == "hay_bale" or under == "honey_block") and 0.2 or (mcl.is_bed and mcl.is_bed(under) and 0.5) or 1   -- (1.9; 1.12 beds)
         if peak and peak - p.y > 3.5 + spring and not slimy then mcl.damage((peak - p.y - 3 - spring) * soft, "You fell too far") end
         if peak and peak - p.y > 3 then mcl.ask_world("fall_dust", p.x, p.y, p.z, peak - p.y) end
         peak = nil
@@ -479,7 +517,8 @@ local function step(dt)
 
     -- (1.2) on fire: it goes on burning after you step out, until water or rain puts it out
     local in_lava = p.feet_fluid == "lava" or p.head_fluid == "lava"
-    local in_fire = at == "fire" or engine.get_block_name(math.floor(p.x), math.floor(p.y + 1.2), math.floor(p.z)) == "fire"
+    local head_in = engine.get_block_name(math.floor(p.x), math.floor(p.y + 1.2), math.floor(p.z))
+    local in_fire = at == "fire" or at == "soul_fire" or head_in == "fire" or head_in == "soul_fire"
     if in_lava then P.fire = 15 elseif in_fire then P.fire = math.max(P.fire or 0, 8) end
     if P.fire and tostring(at):match("^cauldron_%d$") then
         P.fire = nil

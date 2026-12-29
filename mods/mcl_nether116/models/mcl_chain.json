@@ -1,0 +1,1 @@
+{"textures": {"c": "mcl_chain"}, "elements": [{"from": [6.5, 0, 8], "to": [9.5, 16, 8], "faces": {"north": {"texture": "#c", "uv": [0, 0, 3, 16]}, "south": {"texture": "#c", "uv": [0, 0, 3, 16]}}}, {"from": [8, 0, 6.5], "to": [8, 16, 9.5], "faces": {"east": {"texture": "#c", "uv": [3, 0, 6, 16]}, "west": {"texture": "#c", "uv": [3, 0, 6, 16]}}}]}

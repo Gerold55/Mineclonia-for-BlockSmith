@@ -42,6 +42,7 @@ local function fill_chest(x, y, z, facing, list)
     local c = containers.at(x, y, z)
     c:resize("main", 27)
     list = list or "mcl:chests/dungeon"
+    mcl.save("mcl:unopened:" .. math.floor(x) .. "," .. math.floor(y) .. "," .. math.floor(z), list)     -- (until somebody first opens it)
     list = mcl.loot_replaced and mcl.loot_replaced[list] or list      -- (1.13: a data pack's table instead)
     for _, s in ipairs(loot.roll(list) or {}) do
         -- scattered: into any empty slot, a stack at a time

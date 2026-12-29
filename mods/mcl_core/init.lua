@@ -145,6 +145,7 @@ function mcl.tell(player, cmd, ...)
 end
 function mcl.tell_all(cmd, ...)
     run(mcl.game_cmd, cmd, ...)
+    if cmd == "say" and server() then return end       -- (a server's chat.send has reached everybody already)
     if engine.send_to_all then engine.send_to_all("mcl", json.encode({ cmd, ... })) end
 end
 
@@ -171,7 +172,8 @@ end
 -- mcl.load(key) / mcl.save(key, text) work the same for host and guest.
 local KEPT = { ["mcl:player"] = true, ["mcl:inv"] = true, ["mcl:armor"] = true, ["mcl:spawn"] = true,
                ["mcl:hotbar"] = true, ["mcl:held"] = true, ["mcl:stats"] = true,
-               ["mcl:effects"] = true, ["mcl:ender"] = true, ["mcl:hardcore_dead"] = true, ["mcl:got_map"] = true }
+               ["mcl:effects"] = true, ["mcl:ender"] = true, ["mcl:hardcore_dead"] = true, ["mcl:got_map"] = true,
+               ["mcl:recipes"] = true }
 local mine, ready, unsent = {}, false, {}
 mcl.restored = {}            -- functions to run when a guest's things have arrived
 
@@ -386,6 +388,10 @@ block("flowing_lava", "mcl_lava_flow.png", { description = "Flowing Lava", walka
 engine.register_fluid{ name = "lava", source = "lava", flowing = "flowing_lava",
     spread = 3, tick = 1.5, infinite = false, slope_distance = 2,
     tick_in = { ["mcl:nether"] = 0.5 } }                -- (1.5: quicker down there)
+if engine.set_fluid_push then                         -- flowing water and lava carry creatures and things, as in Minecraft
+    engine.set_fluid_push("water", 1.39)
+    engine.set_fluid_push("lava", 0.47, { ["mcl:nether"] = 1.39 })
+end
 block("obsidian", "mcl_obsidian.png", { description = "Obsidian", hardness = 50, tool = "pickaxe",
     needs_tool = true, harvest_level = 3 })
 engine.register_fluid_reaction{ fluid = "lava", touching = "water",

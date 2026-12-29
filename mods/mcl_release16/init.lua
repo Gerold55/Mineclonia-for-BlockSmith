@@ -153,7 +153,7 @@ local function see_underwater()
 end
 
 -- ---- what a weapon does and what a potion gives, in their tooltips ----
-local TIER = { wooden = 0, stone = 1, iron = 2, diamond = 3, gold = 0 }
+local TIER = { wooden = 0, stone = 1, iron = 2, diamond = 3, gold = 0, netherite = 4 }
 local BASE = { sword = 4, axe = 3, pickaxe = 2, shovel = 1 }
 mcl.tooltip_lines[#mcl.tooltip_lines + 1] = function(stack, lines)
     local tier, kind = tostring(stack.name or ""):match("^(%a+)_(%a+)$")

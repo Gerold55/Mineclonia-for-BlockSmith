@@ -28,9 +28,9 @@ end
 
 -- ---- what comes up (1.7): mostly fish, now and then treasure or junk ----
 local FISH = { { "fish", 60 }, { "salmon", 25 }, { "clownfish", 2 }, { "pufferfish", 13 } }
-local TREASURE = { { "lily_pad", 1 }, { "name_tag", 1 }, { "saddle", 1 }, { "bow", 1 }, { "fishing_rod", 1 }, { "enchanted_book", 1 },
+local TREASURE = { { "name_tag", 1 }, { "saddle", 1 }, { "bow", 1 }, { "fishing_rod", 1 }, { "enchanted_book", 1 },
                    { "nautilus_shell", 1 } }      -- (1.13)
-local JUNK = { { "leather_boots", 10 }, { "leather", 10 }, { "bone", 10 }, { "water_bottle", 10 }, { "string", 5 },
+local JUNK = { { "lily_pad", 10 }, { "leather_boots", 10 }, { "leather", 10 }, { "bone", 10 }, { "water_bottle", 10 }, { "string", 5 },
                { "fishing_rod", 2 }, { "bowl", 10 }, { "stick", 5 }, { "ink_sac", 1, 10 }, { "tripwire_hook", 10 },   -- (1.11: ten sacs at once, seldom)
                { "rotten_flesh", 10 } }
 local function pick(list)
@@ -64,11 +64,34 @@ local function enchanted(item, meta)
     return meta
 end
 
-local function catch(lure, luck)
+-- (1.16) treasure only comes out of open water: in each layer of the 5 x 4 x 5 round the float, all water with
+-- nothing solid in it, or all air (and lily pads)
+local function open_water(x, y, z)
+    x, y, z = math.floor(x), math.floor(y), math.floor(z)
+    if not engine.get_block_name(x, y, z):find("water") then y = y - 1 end
+    local above = false
+    for dy = -2, 1 do
+        local wet, dry = 0, 0
+        for dx = -2, 2 do
+            for dz = -2, 2 do
+                local n = engine.get_block_name(x + dx, y + dy, z + dz)
+                if n == "water" or n:find("^bubble_column") then wet = wet + 1
+                elseif n == "air" or n == "lily_pad" then dry = dry + 1
+                else return false end
+            end
+        end
+        if wet > 0 and dry > 0 then return false end
+        if dry > 0 then above = true elseif above then return false end
+    end
+    return true
+end
+mcl.open_water = open_water
+
+local function catch(lure, luck, open)
     local r = math.random() * 100
     -- (1.9) Lure only hurries the bite; each point of luck is +2 treasure, -2 junk (and so -1 fish in the hundred)
     local treasure, junk = math.max(0, 5 + 2 * luck), math.max(0, 10 - 2 * luck)
-    if r < treasure then
+    if r < treasure and open ~= false then
         local item = pick(TREASURE)[1]
         local meta = ""
         if item == "enchanted_book" then
@@ -125,7 +148,7 @@ ranged.register_rod("fishing_rod", {
         local far = math.max(0.1, math.sqrt(dx * dx + dz * dz))
         dx, dz = dx / far, dz / far
         local power = rods[player] or { 0, 0 }
-        local item, count, meta, kind = catch(power[1], power[2])
+        local item, count, meta, kind = catch(power[1], power[2], open_water(bx, by, bz))
         if meta ~= "" then item = item .. "|" .. meta end
         -- (it lands at your side of the line, however far out the float was)
         local near = math.min(1.0, far)

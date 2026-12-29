@@ -42,19 +42,19 @@ local function exists(list)         -- only what this game has
 end
 
 local HOSTILE = exists({ "blaze", "cave_spider", "creeper", "elder_guardian", "ender_dragon", "enderman", "endermite",
-    "evoker", "ghast", "guardian", "husk", "magma_cube", "shulker", "silverfish", "skeleton", "slime", "spider", "stray",
+    "evoker", "ghast", "guardian", "hoglin", "piglin", "zoglin", "husk", "magma_cube", "shulker", "silverfish", "skeleton", "slime", "spider", "stray",
     "drowned", "phantom", "pillager", "ravager", "vex", "vindicator", "witch", "wither_skeleton", "wither", "zombie", "zombie_pigman", "zombie_villager", "illusioner" })
 local is_hostile = {}
 for _, n in ipairs(HOSTILE) do is_hostile[n] = true end
 function mcl.is_hostile(name) return is_hostile[tostring(name):match("^mcl:(.+)$")] == true end
 local ALL_HOSTILE = {}
 for _, n in ipairs(HOSTILE) do if n ~= "illusioner" then ALL_HOSTILE[#ALL_HOSTILE + 1] = n end end   -- (as 1.12 counts)
-local BRED = exists({ "horse", "llama", "sheep", "cow", "mooshroom", "pig", "chicken", "wolf", "cat", "rabbit", "panda", "fox" })
+local BRED = exists({ "horse", "llama", "sheep", "cow", "mooshroom", "pig", "chicken", "wolf", "cat", "rabbit", "panda", "fox", "bee", "donkey", "mule", "hoglin", "strider" })
 local FOODS = { "apple", "mushroom_stew", "bread", "porkchop", "cooked_porkchop", "golden_apple", "enchanted_golden_apple",
     "fish", "salmon", "clownfish", "pufferfish", "cooked_fish", "cooked_salmon", "cookie", "melon_slice", "beef",
     "cooked_beef", "chicken", "cooked_chicken", "rotten_flesh", "spider_eye", "carrot", "potato", "baked_potato",
     "poisonous_potato", "golden_carrot", "pumpkin_pie", "rabbit", "cooked_rabbit", "rabbit_stew", "mutton",
-    "cooked_mutton", "chorus_fruit", "beetroot", "beetroot_soup", "sweet_berries", "suspicious_stew" }
+    "cooked_mutton", "chorus_fruit", "beetroot", "beetroot_soup", "sweet_berries", "suspicious_stew", "honey_bottle" }
 do
     local real = {}
     for _, n in ipairs(FOODS) do if n == "suspicious_stew" or engine.get_block_id(n) ~= 0 then real[#real + 1] = n end end
@@ -65,13 +65,13 @@ local SEEDS = { wheat_seeds = true, melon_seeds = true, pumpkin_seeds = true, be
 
 -- ---- Minecraft ----
 add("story/root", nil, "crafting_table", "Minecraft", "The heart and story of the game", { have = { "crafting_table" } })
-add("story/mine_stone", "story/root", "wooden_pickaxe", "Stone Age", "Mine stone with your new pickaxe", { have = { "cobble" } })
+add("story/mine_stone", "story/root", "wooden_pickaxe", "Stone Age", "Mine stone with your new pickaxe", { have = { "cobble", "blackstone" } })
 add("story/upgrade_tools", "story/mine_stone", "stone_pickaxe", "Getting an Upgrade", "Construct a better pickaxe", { have = { "stone_pickaxe" } })
 add("story/smelt_iron", "story/upgrade_tools", "iron_ingot", "Acquire Hardware", "Smelt an iron ingot", { have = { "iron_ingot" } })
 add("story/obtain_armor", "story/smelt_iron", "iron_chestplate", "Suit Up", "Protect yourself with a piece of iron armor", { have = suit("iron") })
 add("story/lava_bucket", "story/smelt_iron", "lava_bucket", "Hot Stuff", "Fill a bucket with lava", { have = { "lava_bucket" } })
 add("story/iron_tools", "story/smelt_iron", "iron_pickaxe", "Isn't It Iron Pick", "Upgrade your pickaxe", { have = { "iron_pickaxe" } })
-add("story/deflect_arrow", "story/obtain_armor", "shield", "Not Today, Thank You", "Deflect an arrow with a shield")
+add("story/deflect_arrow", "story/obtain_armor", "shield", "Not Today, Thank You", "Deflect a projectile with a shield")
 add("story/form_obsidian", "story/lava_bucket", "obsidian", "Ice Bucket Challenge", "Obtain a block of obsidian", { have = { "obsidian" } })
 add("story/mine_diamond", "story/iron_tools", "diamond", "Diamonds!", "Acquire diamonds", { have = { "diamond" } })
 add("story/enter_the_nether", "story/form_obsidian", "flint_and_steel", "We Need to Go Deeper", "Build, light and enter a Nether Portal")
@@ -107,14 +107,14 @@ add("end/enter_end_gateway", "end/kill_dragon", "ender_pearl", "Remote Getaway",
 add("end/respawn_dragon", "end/kill_dragon", "end_crystal_item", "The End... Again...", "Respawn the Ender Dragon", { frame = "goal" })
 add("end/dragon_breath", "end/kill_dragon", "dragon_breath", "You Need a Mint", "Collect dragon's breath in a glass bottle", { have = { "dragon_breath" } })
 add("end/find_end_city", "end/enter_end_gateway", "purpur_block", "The City at the End of the Game", "Go on in, what could happen?")
-add("end/elytra", "end/find_end_city", "elytra", "Sky's the Limit", "Find an Elytra", { frame = "goal", have = { "elytra" } })
+add("end/elytra", "end/find_end_city", "elytra", "Sky's the Limit", "Find elytra", { frame = "goal", have = { "elytra" } })
 add("end/levitate", "end/find_end_city", "chorus_fruit", "Great View From Up Here", "Levitate up 50 blocks from the attacks of a Shulker", { frame = "challenge", xp = 50 })
 
 -- ---- Adventure ----
 add("adventure/root", nil, "map", "Adventure", "Adventure, exploration and combat")
 add("adventure/kill_a_mob", "adventure/root", "iron_sword", "Monster Hunter", "Kill any hostile monster")
 add("adventure/trade", "adventure/root", "emerald", "What a Deal!", "Successfully trade with a Villager")
-add("adventure/sleep_in_bed", "adventure/root", "bed", "Sweet Dreams", "Change your respawn point")
+add("adventure/sleep_in_bed", "adventure/root", "bed", "Sweet Dreams", "Sleep in a bed to change your respawn point")
 add("adventure/shoot_arrow", "adventure/kill_a_mob", "bow", "Take Aim", "Shoot something with an arrow")
 add("adventure/kill_all_mobs", "adventure/kill_a_mob", "diamond_sword", "Monsters Hunted", "Kill one of every hostile monster", { frame = "challenge", xp = 100, each = ALL_HOSTILE })
 add("adventure/totem_of_undying", "adventure/kill_a_mob", "totem_of_undying", "Postmortal", "Use a Totem of Undying to cheat death", { frame = "goal" })
@@ -139,13 +139,32 @@ add("husbandry/tame_an_animal", "husbandry/root", "lead", "Best Friends Forever"
 add("husbandry/plant_seed", "husbandry/root", "wheat_seeds", "A Seedy Place", "Plant a seed and watch it grow")
 add("husbandry/bred_all_animals", "husbandry/breed_an_animal", "golden_carrot", "Two by Two", "Breed all the animals!", { frame = "challenge", xp = 100, each = BRED })
 add("husbandry/balanced_diet", "husbandry/plant_seed", "apple", "A Balanced Diet", "Eat everything that is edible, even if it's not good for you", { frame = "challenge", xp = 100, each = FOODS })
-add("husbandry/break_diamond_hoe", "husbandry/plant_seed", "diamond_hoe", "Serious Dedication", "Completely use up a diamond hoe, and then reevaluate your life choices", { frame = "challenge", xp = 100 })
+add("husbandry/obtain_netherite_hoe", "husbandry/plant_seed", "netherite_hoe", "Serious Dedication", "Use a Netherite ingot to upgrade a hoe, and then reevaluate your life choices", { frame = "challenge", xp = 100, have = { "netherite_hoe" } })
 
 -- ---- 1.13 ----
 add("adventure/throw_trident", "adventure/kill_a_mob", "trident", "A Throwaway Joke", "Throw a Trident at something. Note: Throwing away your only weapon is not a good idea.")
 add("adventure/very_very_frightening", "adventure/throw_trident", "trident", "Very Very Frightening", "Strike a Villager with lightning")
 add("husbandry/fishy_business", "husbandry/root", "fishing_rod", "Fishy Business", "Catch a fish")
 add("husbandry/tactical_fishing", "husbandry/fishy_business", "pufferfish_bucket", "Tactical Fishing", "Catch a fish... without a fishing rod!")
+
+-- 1.15: bees and honey
+add("husbandry/safely_harvest_honey", "husbandry/root", "honey_bottle", "Bee Our Guest", "Use a Campfire to collect Honey from a Beehive using a Bottle without aggravating the bees")
+add("husbandry/silk_touch_nest", "husbandry/root", "bee_nest", "Total Beelocation", "Move a Bee Nest, with 3 bees inside, using Silk Touch")
+add("adventure/honey_block_slide", "adventure/root", "honey_block", "Sticky Situation", "Jump into a Honey Block to break your fall")
+
+-- ---- 1.16: the Nether Update ----
+add("nether/distract_piglin", "nether/root", "gold_ingot", "Oh Shiny", "Distract Piglins with gold")
+add("nether/obtain_crying_obsidian", "nether/root", "crying_obsidian", "Who is Cutting Onions?", "Obtain Crying Obsidian", { have = { "crying_obsidian" } })
+add("nether/charge_respawn_anchor", "nether/obtain_crying_obsidian", "respawn_anchor", "Not Quite \"Nine\" Lives", "Charge a Respawn Anchor to the maximum")
+add("nether/ride_strider", "nether/root", "warped_fungus_on_a_stick", "This Boat Has Legs", "Ride a Strider with a Warped Fungus on a Stick")
+add("nether/explore_nether", "nether/ride_strider", "netherite_boots", "Hot Tourist Destinations", "Explore all Nether biomes", { frame = "challenge", xp = 500,
+    each = { "nether_wastes", "crimson_forest", "warped_forest", "soul_sand_valley", "basalt_deltas" } })
+add("nether/find_bastion", "nether/root", "polished_blackstone_bricks", "Those Were the Days", "Enter a Bastion Remnant")
+add("nether/loot_bastion", "nether/find_bastion", "chest", "War Pigs", "Loot a chest in a Bastion Remnant")
+add("nether/obtain_ancient_debris", "nether/root", "ancient_debris", "Hidden in the Depths", "Obtain Ancient Debris", { have = { "ancient_debris" } })
+add("nether/netherite_armor", "nether/obtain_ancient_debris", "netherite_chestplate", "Cover Me in Debris", "Get a full suit of Netherite armor", { frame = "challenge", xp = 100 })
+add("nether/use_lodestone", "nether/obtain_ancient_debris", "lodestone", "Country Lode, Take Me Home", "Use a Compass on a Lodestone")
+add("adventure/bullseye", "adventure/shoot_arrow", "target", "Bullseye", "Hit the bullseye of a Target block from at least 30 meters away", { frame = "challenge", xp = 50 })
 
 mcl.advancement_ids = order
 
@@ -159,6 +178,42 @@ mcl.grant = grant
 function mcl.world_cmd.adv(who, id, crit)
     if type(id) == "string" and advancements.get("mcl:" .. id) then
         advancements.grant(who, "mcl:" .. id, type(crit) == "string" and crit ~= "" and crit or nil)
+    end
+end
+
+function mcl.on_barter(who) grant(who, "nether/root") grant(who, "nether/distract_piglin") end
+function mcl.on_bullseye(who, x, y, z)
+    local px, py, pz = mcl.player_pos(who)
+    if px and (px - x) ^ 2 + (pz - z) ^ 2 >= 30 * 30 then grant(who, "adventure/root") grant(who, "adventure/bullseye") end
+end
+mcl.on_loot_opened = mcl.on_loot_opened or {}
+mcl.on_loot_opened[#mcl.on_loot_opened + 1] = function(who, list)
+    if tostring(list):find("bastion") then grant(who, "nether/loot_bastion") end
+end
+function mcl.world_cmd.opened_chest(who, x, y, z)
+    local key = "mcl:unopened:" .. floor(tonumber(x) or 0) .. "," .. floor(tonumber(y) or 0) .. "," .. floor(tonumber(z) or 0)
+    local list = mcl.load(key)
+    if list and list ~= "" then
+        mcl.save(key, "")
+        for _, f in ipairs(mcl.on_loot_opened) do f(who, list) end
+    end
+end
+do
+    local stat_before = mcl.stat
+    function mcl.stat(player, key, n, ...)
+        if key == "anchor_full" then grant(player, "nether/root") grant(player, "nether/charge_respawn_anchor") end
+        return stat_before(player, key, n, ...)
+    end
+    local strider = entities._defs["mcl:strider"]
+    local step = strider and strider.on_step
+    if step then
+        strider.on_step = function(self, dt, ...)
+            local rider = riding.rider(self)
+            if rider and rider ~= "" and mcl.held_of and mcl.held_of(rider) == "warped_fungus_on_a_stick" then
+                grant(rider, "nether/root") grant(rider, "nether/ride_strider")
+            end
+            return step(self, dt, ...)
+        end
     end
 end
 
@@ -221,6 +276,9 @@ end
 mcl.on_dragon_slain[#mcl.on_dragon_slain + 1] = function(players)
     for _, p in ipairs(players) do grant(p.name, "end/kill_dragon") grant(p.name, "adventure/kill_all_mobs", "ender_dragon") end
 end
+mcl.on_safe_honey[#mcl.on_safe_honey + 1] = function(p) grant(p, "husbandry/root") grant(p, "husbandry/safely_harvest_honey") end
+mcl.on_hive_moved[#mcl.on_hive_moved + 1] = function(p) grant(p, "husbandry/root") grant(p, "husbandry/silk_touch_nest") end
+mcl.on_honey_slide[#mcl.on_honey_slide + 1] = function(p) grant(p, "adventure/root") grant(p, "adventure/honey_block_slide") end
 mcl.on_cured = mcl.on_cured or {}
 mcl.on_cured[#mcl.on_cured + 1] = function(p) grant(p, "story/cure_zombie_villager") end
 
@@ -294,15 +352,16 @@ function mcl.stat(player, key, n, ...)
     return r
 end
 
+function mcl.on_lodestone_use() award("nether/root") award("nether/use_lodestone") end
 local click = on_right_click_block
 function on_right_click_block(x, y, z, block, held, sneaking, repeat_click, ...)
+    if not repeat_click and (block == "chest" or block == "trapped_chest") then mcl.ask_world("opened_chest", x, y, z) end
     if SEEDS[held or ""] and (tostring(block):find("^farmland") or (held == "nether_wart" and block == "soul_sand")) then
         award("husbandry/root") award("husbandry/plant_seed")
     end
     if click then return click(x, y, z, block, held, sneaking, repeat_click, ...) end
     return false
 end
-tools.register_on_break(function(_, name) if name == "diamond_hoe" then award("husbandry/break_diamond_hoe") end end)
 
 local POTION_SET = { "base:speed", "base:slowness", "mcl:strength", "base:jump_boost", "base:regeneration", "mcl:fire_resistance",
     "mcl:water_breathing", "mcl:invisibility", "mcl:night_vision", "mcl:weakness", "base:poison" }
@@ -327,6 +386,13 @@ local function look_round()
     for id, list in pairs(have) do
         for _, n in ipairs(list) do if got[n] then award(id:sub(5)) break end end
     end
+    local whole = true
+    for _, n in ipairs(suit("netherite")) do
+        local worn = false
+        for i = 1, 4 do local s = mcl.armor.slot(i).get() if s and s.name == n then worn = true end end
+        whole = whole and (worn or got[n] == true)
+    end
+    if whole then award("nether/netherite_armor") end
     if all_of(POTION_SET) then award("nether/all_potions") end
     if all_of(EVERY) then award("nether/all_effects") end
 
@@ -335,6 +401,13 @@ local function look_round()
     if dim == "mcl:nether" then
         award("story/enter_the_nether") award("nether/root")
         if was_dim == "overworld" and from then from.gone = true end
+        if mcl.nether_biome then
+            award("nether/explore_nether", mcl.nether_biome(x, z))
+        end
+        if mcl.locate_structure then
+            local tx, tz = mcl.locate_structure("bastion_remnant", floor(x), floor(z))
+            if tx and math.abs(tx - x) < 28 and math.abs(tz - z) < 28 and y > 20 and y < 90 then award("nether/find_bastion") end
+        end
         if mcl.locate_structure then
             local tx, tz = mcl.locate_structure("fortress", floor(x), floor(z))
             if tx and math.abs(tx - x) < 24 and math.abs(tz - z) < 24 then award("nether/find_fortress") end

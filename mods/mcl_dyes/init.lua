@@ -51,12 +51,16 @@ local SAPLINGS = { sapling = "mcl_oak", birch_sapling = "mcl_birch", spruce_sapl
     acacia_sapling = "mcl_acacia", dark_oak_sapling = "mcl_dark_oak" }
 local MUSHROOMS = { mushroom_brown = true, mushroom_red = true }
 mcl.fertile = {}                       -- other plants bone meal works on: name -> function(x, y, z)
-local function grows(name) return name == "grass" or mcl.fertile[name] ~= nil or MUSHROOMS[name] or SAPLINGS[name] ~= nil or (name:match("^wheat_%d$") and name ~= "wheat_7") end
+mcl.fertile_if = {}                    -- ...and only where: name -> function(x, y, z) -> bool
+local function grows(name, x, y, z)
+    if mcl.fertile_if[name] then return mcl.fertile_if[name](x, y, z) == true end
+    return name == "grass" or mcl.fertile[name] ~= nil or MUSHROOMS[name] or SAPLINGS[name] ~= nil or (name:match("^wheat_%d$") and name ~= "wheat_7")
+end
 
 -- one bone meal's worth on whatever is at x, y, z (false: nothing there it works on); where the world runs
 function mcl.fertilize(x, y, z)
     local name = engine.get_block_name(x, y, z)
-    if not grows(name) then return false end
+    if not grows(name, x, y, z) then return false end
     mcl.sound("default_dig_crumbly", { x + 0.5, y + 0.5, z + 0.5 }, 0.8, 1.2)
     local stage = name:match("^wheat_(%d)$")
     if mcl.fertile[name] then
@@ -88,7 +92,7 @@ function mcl.fertilize(x, y, z)
 end
 
 function mcl.world_cmd.bonemeal(who, x, y, z)
-    if not grows(engine.get_block_name(x, y, z)) or not mcl.near(who, x + 0.5, y + 0.5, z + 0.5) then return end
+    if not grows(engine.get_block_name(x, y, z), x, y, z) or not mcl.near(who, x + 0.5, y + 0.5, z + 0.5) then return end
     if not mcl.player_creative(who) then mcl.tell(who, "use_held", "bone_meal") end
     mcl.fertilize(x, y, z)
 end
@@ -103,7 +107,7 @@ end
 
 engine.register_item_use("bone_meal", function(pointed)
     local u = pointed.under
-    if not u or pointed.repeat_click or not grows(u.name) then return false end
+    if not u or pointed.repeat_click or not grows(u.name, u.x, u.y, u.z) then return false end
     mcl.ask_world("bonemeal", u.x, u.y, u.z)
     return true
 end)

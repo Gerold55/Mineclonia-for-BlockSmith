@@ -38,7 +38,7 @@ local rules = {
     { "sea_pickle", "wetgrass" },
     { "prismarine", "stone" }, { "andesite", "stone" }, { "diorite", "stone" }, { "granite", "stone" }, { "barrier", "stone" },
     { "sea_lantern", "glass" }, { "slime_block", "snow" }, { "banner", "wood" }, { "iron_trapdoor", "metal" },
-    { "water", "water" }, { "lava", "lava" }, { "glass", "glass" }, { "wool", "wool" }, { "bed", "wool" },
+    { "anvil", "metal" }, { "bell", "metal" }, { "water", "water" }, { "lava", "lava" }, { "glass", "glass" }, { "wool", "wool" }, { "bed", "wool" },
     { "rail", "metal" }, { "iron_door", "metal" }, { "wire_", "stone" }, { "button", "stone" }, { "plate_stone", "stone" }, { "plate_wood", "wood" }, { "lever", "wood" }, { "painting", "wood" }, { "sponge", "leaves" }, { "leaves", "leaves" }, { "sapling", "leaves" }, { "flower", "leaves" },
     { "allium", "leaves" }, { "azure_bluet", "leaves" }, { "orchid", "leaves" }, { "oxeye", "leaves" }, { "tulip", "leaves" },
     { "lilac", "leaves" }, { "peony", "leaves" }, { "rose_bush", "leaves" }, { "sunflower", "leaves" }, { "double_grass", "leaves" }, { "podzol", "dirt" },

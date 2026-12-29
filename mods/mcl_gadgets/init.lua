@@ -37,13 +37,14 @@ function render_hud(W, H, ...)
     local u = bw / 669                                  -- one pixel of the engine's hotbar grid
     for i = 1, hotbar.get_slot_count() do
         local live = mcl.live_icon[hotbar.get_slot(i)]
-        if live then ui.draw_image(live(), bx + (3 + 74 * (i - 1) + 5) * u, by + 8 * u, 64 * u, 64 * u) end
+        if live then ui.draw_image(live(i), bx + (3 + 74 * (i - 1) + 5) * u, by + 8 * u, 64 * u, 64 * u) end
     end
 end
 
 -- ---- music discs and the jukebox ----
 local DISCS = { "The Evil Sister", "The Energetic Rat", "Eastern Feeling", "Minetest", "Soaring Over the Sea",
-                "Winter Feeling", "Synthgroove", "The Clueless Frog" }
+                "Winter Feeling", "Synthgroove", "The Clueless Frog",
+                "Gilded Stomp" }                                     -- (1.16: the bastion's disc, made for this game)
 for i, title in ipairs(DISCS) do
     mcl.item("disc_" .. i, "Music Disc - " .. title, "mcl_disc_" .. i .. ".png")
     mcl.stack_size["disc_" .. i] = 1

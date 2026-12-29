@@ -229,7 +229,7 @@ engine.register_item_use("glass_bottle", function(pointed)
 end)
 
 -- ---- splash potions: thrown; everyone within four blocks gets them, the less the further off ----
-local UNDEAD = { ["mcl:zombie"] = true, ["mcl:skeleton"] = true, ["mcl:zombie_pigman"] = true,
+local UNDEAD = { ["mcl:zoglin"] = true, ["mcl:zombie"] = true, ["mcl:skeleton"] = true, ["mcl:zombie_pigman"] = true,
                  ["mcl:wither_skeleton"] = true, ["mcl:zombie_villager"] = true, ["mcl:wither"] = true }
 local function splash(name, x, y, z)
     local p = potions[name]
@@ -259,18 +259,10 @@ local function splash(name, x, y, z)
         local d = math.sqrt(dx * dx + dy * dy + dz * dz)
         if d < 4 then mcl.tell(pl.name, "splashed", name, d < 1 and 1 or 1 - d / 4) end
     end
-    -- creatures feel only the instant ones (for the undead, healing harms and harming does nothing)
-    local level = p.variant == "strong" and 2 or 1
     for _, e in ipairs(entities.in_radius(x, y, z, 4)) do
-        if p.kind == "weakness" then e.weak = p.variant == "long" and 240 or 90 end   -- (a zombie villager's cure)
-        if p.kind == "poison" and not UNDEAD[e.name] and e.name and e.name:find("^mcl:") and mcl.poison_mob then
-            mcl.poison_mob(e, level == 2 and 12 or 25)
-        end
-        if UNDEAD[e.name] then
-            if k.heal then e:damage(k.heal * level) end
-        elseif k.harm and e.name and e.name:find("^mcl:") then
-            e:damage(k.harm * level)
-        end
+        local ex, ey, ez = e:get_pos()
+        local d = math.sqrt((ex - x) ^ 2 + (ey + 0.5 - y) ^ 2 + (ez - z) ^ 2)
+        if d < 4 and mcl.mob_potion then mcl.mob_potion(e, p, k, d < 1 and 1 or 1 - d / 4) end
     end
 end
 

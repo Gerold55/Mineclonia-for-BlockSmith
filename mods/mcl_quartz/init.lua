@@ -20,7 +20,7 @@ block("chiseled_quartz", { top = "mcl_quartz_chiseled_top.png", bottom = "mcl_qu
     sides = "mcl_quartz_chiseled.png" }, stone("Chiseled Quartz Block"))
 block("quartz_pillar", { top = "mcl_quartz_pillar_top.png", bottom = "mcl_quartz_pillar_top.png",
     sides = "mcl_quartz_pillar.png" }, stone("Quartz Pillar", { rotation = "axis" }))       -- (lies down, like a log)
-block("smooth_quartz", "mcl_quartz_bottom.png", stone("Smooth Quartz", { hardness = 2 }))
+block("smooth_quartz", "mcl_quartz_bottom.png", stone("Smooth Quartz Block", { hardness = 2 }))
 block("sandstone_smooth", "mcl_sandstone_top.png", stone("Smooth Sandstone", { hardness = 2 }))
 engine.override_block("smooth_sandstone", { description = "Cut Sandstone" })       -- (what Minecraft calls 1.2's one now)
 

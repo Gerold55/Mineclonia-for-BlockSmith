@@ -355,7 +355,7 @@ local function shoot(self, hx, hy, tx, ty, tz)
     voice("wither", "attack", x, y, z)
 end
 
-local UNDEAD = { ["mcl:zombie"] = true, ["mcl:skeleton"] = true, ["mcl:zombie_pigman"] = true, ["mcl:wither_skeleton"] = true,
+local UNDEAD = { ["mcl:zoglin"] = true, ["mcl:zombie"] = true, ["mcl:skeleton"] = true, ["mcl:zombie_pigman"] = true, ["mcl:wither_skeleton"] = true,
                  ["mcl:zombie_villager"] = true, ["mcl:wither"] = true, ["mcl:wither_skull"] = true }
 local function creature_near(self, range)
     local x, y, z = self:get_pos()
@@ -491,6 +491,7 @@ end
 -- soul sand in a T with three wither skeleton skulls along the top
 mcl.on_wither_spawned = mcl.on_wither_spawned or {}       -- (who put the last skull on)
 local SKULL = { wither_skeleton_skull = true, wither_skeleton_skull_wall = true }
+local BASE = { soul_sand = true, soul_soil = true }          -- (1.16: either)
 local function try_summon(x, y, z)
     for _, axis in ipairs({ { 1, 0 }, { 0, 1 } }) do
         local ax, az = axis[1], axis[2]
@@ -499,9 +500,9 @@ local function try_summon(x, y, z)
             local whole = true
             for i = -1, 1 do
                 whole = whole and SKULL[engine.get_block_name(cx + ax * i, y, cz + az * i)]
-                    and engine.get_block_name(cx + ax * i, y - 1, cz + az * i) == "soul_sand"
+                    and BASE[engine.get_block_name(cx + ax * i, y - 1, cz + az * i)]
             end
-            if whole and engine.get_block_name(cx, y - 2, cz) == "soul_sand" then
+            if whole and BASE[engine.get_block_name(cx, y - 2, cz)] then
                 for i = -1, 1 do
                     engine.set_block(cx + ax * i, y, cz + az * i, "air")
                     engine.set_block(cx + ax * i, y - 1, cz + az * i, "air")

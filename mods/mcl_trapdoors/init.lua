@@ -13,7 +13,8 @@ local function name_of(half, open, kind) return (kind or "trapdoor") .. "_" .. h
 local BOX = { bottom = { 0, 0, 0, 1, 0.1875, 1 }, top = { 0, 0.8125, 0, 1, 1, 1 } }
 -- (1.13) a trapdoor for every wood
 local KINDS, LABEL = { "trapdoor", "iron_trapdoor" }, { trapdoor = "Oak Trapdoor", iron_trapdoor = "Iron Trapdoor" }
-for _, w in ipairs({ { "spruce", "Spruce" }, { "birch", "Birch" }, { "jungle", "Jungle" }, { "acacia", "Acacia" }, { "dark_oak", "Dark Oak" } }) do
+for _, w in ipairs({ { "spruce", "Spruce" }, { "birch", "Birch" }, { "jungle", "Jungle" }, { "acacia", "Acacia" }, { "dark_oak", "Dark Oak" },
+                     { "crimson", "Crimson" }, { "warped", "Warped" } }) do
     local kind = w[1] .. "_trapdoor"
     KINDS[#KINDS + 1], LABEL[kind] = kind, w[2] .. " Trapdoor"
     mcl.item(kind, LABEL[kind], "mcl_" .. kind .. ".png")

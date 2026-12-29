@@ -13,8 +13,8 @@ local function toss(who, item, count, meta)                -- into the world at 
         end
     end
 end
-local PLANKS = { "planks", "birch_planks", "spruce_planks", "jungle_planks", "acacia_planks", "dark_oak_planks" }
-local SLABS = { "oak_slab", "birch_slab", "spruce_slab", "jungle_slab", "acacia_slab", "dark_oak_slab" }
+local PLANKS = { "planks", "birch_planks", "spruce_planks", "jungle_planks", "acacia_planks", "dark_oak_planks", "crimson_planks", "warped_planks" }
+local SLABS = { "oak_slab", "birch_slab", "spruce_slab", "jungle_slab", "acacia_slab", "dark_oak_slab", "crimson_slab", "warped_slab" }
 local listed = {}
 mcl.job_sites = mcl.job_sites or {}                        -- block -> the villager's profession
 local function job(block, profession) mcl.job_sites[block] = profession end
@@ -59,6 +59,49 @@ end
 furnaces.register_fuel("barrel", 15)
 job("barrel", "fisherman"); listed[#listed + 1] = "barrel"
 
+-- it stands open while anyone is looking in
+containers.register("barrel_open", { description = "Barrel", lists = { main = 27 }, tool = "axe", drops = "barrel", in_creative = false,
+    texture = { top = "mcl_barrel_top_open.png", bottom = "mcl_barrel_bottom.png", sides = "mcl_barrel_side.png" },
+    props = { hardness = 2.5, pick = "barrel" }, groups = { container = 1, wood = 1 } })
+mcl.screen_alias.barrel_open = "chest"
+opens("barrel_open")
+job("barrel_open", "fisherman")
+do
+    local peering = {}                                      -- "x,y,z" -> { x, y, z, who = who has it open }
+    local lid = mcl.world_cmd.lid
+    local function shut(k, b)
+        peering[k] = nil
+        if get(b.x, b.y, b.z) == "barrel_open" then containers.swap(b.x, b.y, b.z, "barrel") end
+        mcl.sound("default_chest_close", { b.x + 0.5, b.y + 0.5, b.z + 0.5 }, 0.6)
+    end
+    function mcl.world_cmd.lid(who, x, y, z, open, ...)
+        local name = get(x, y, z)
+        if name ~= "barrel" and name ~= "barrel_open" then return lid(who, x, y, z, open, ...) end
+        local k = x .. "," .. y .. "," .. z
+        local b = peering[k] or { x = x, y = y, z = z, who = {} }
+        if open and open ~= "false" then
+            b.who[who], peering[k] = true, b
+            if name == "barrel" then containers.swap(x, y, z, "barrel_open") end
+        else
+            b.who[who] = nil
+            if not next(b.who) then shut(k, b) end
+        end
+    end
+    local since, tick = 0, on_update
+    function on_update(dt, ...)                             -- (someone who left or walked off is no longer looking)
+        if tick then tick(dt, ...) end
+        since = since + (dt or 0)
+        if since < 1 then return end
+        since = 0
+        for k, b in pairs(peering) do
+            for who in pairs(b.who) do
+                if not mcl.near(who, b.x + 0.5, b.y + 0.5, b.z + 0.5, 10) then b.who[who] = nil end
+            end
+            if not next(b.who) then shut(k, b) end
+        end
+    end
+end
+
 -- ---- blast furnace and smoker: twice as fast, for their own things only ----
 local ORES = { iron_ore = 1, gold_ore = 1, diamond_ore = 1, coal_ore = 1, lapis_ore = 1, redstone_ore = 1, emerald_ore = 1,
                quartz_ore = 1 }
@@ -92,17 +135,59 @@ end
 -- ---- the two tables with no screen yet (as in 1.14) ----
 local function table_block(name, words, tex, profession)
     engine.register_block(name, 1, 1, 1, tex, nil, { description = words, hardness = 2.5, tool = "axe", groups = { wood = 1 } })
-    furnaces.register_fuel(name, 15)
+    if not (name:find("crimson") or name:find("warped")) then furnaces.register_fuel(name, 15) end      -- (1.16: Nether wood is no fuel)
     job(name, profession); listed[#listed + 1] = name
 end
 table_block("fletching_table", "Fletching Table", { top = "mcl_fletching_table_top.png", bottom = "mcl_birch_planks.png",
     sides = "mcl_fletching_table_side.png", front = "mcl_fletching_table_front.png" }, "fletcher")
-table_block("smithing_table", "Smithing Table", { top = "mcl_smithing_table_top.png", bottom = "mcl_smithing_table_bottom.png",
-    sides = "mcl_smithing_table_side.png", front = "mcl_smithing_table_front.png" }, "toolsmith")
 for _, p in ipairs(PLANKS) do
     mcl.shaped("fletching_table", 1, { "ff", "pp", "pp" }, { f = "flint", p = p })
     mcl.shaped("smithing_table", 1, { "ii", "pp", "pp" }, { i = "iron_ingot", p = p })
 end
+
+-- ---- smithing table (1.16): diamond gear and a netherite ingot make netherite gear, data and all ----
+mcl.smithing = mcl.smithing or {}
+local function smith(item, extra)
+    local pack = mcl.pack_smithing and mcl.pack_smithing[(item or "") .. "+" .. (extra or "")]     -- (1.16: a data pack's)
+    if pack then return pack end
+    if extra == "netherite_ingot" then return mcl.smithing[item or ""] end
+end
+function mcl.world_cmd.smith(who, x, y, z)
+    if get(x, y, z) ~= "smithing_table" or not near(who, x, y, z) then return end
+    local box = containers.at(x, y, z)
+    local a, ac, am = box:stack("item", 1)
+    local b, bc = box:stack("extra", 1)
+    local out = smith(a, b)
+    if not out then return end
+    box:set_stack("item", 1, ac > 1 and a or nil, ac - 1, am)
+    box:set_stack("extra", 1, bc > 1 and b or nil, bc - 1)
+    toss(who, out, 1, am)
+    mcl.sound("mcl_made_smithing", { x + 0.5, y + 0.8, z + 0.5 }, 0.9)
+    if mcl.on_smithed then mcl.on_smithed(who, out) end
+end
+containers.register("smithing_table", { description = "Smithing Table", lists = { item = 1, extra = 1 }, tool = "axe",
+    texture = "mcl_smithing_table_side.png", groups = { wood = 1 },
+    props = { textures = { top = "mcl_smithing_table_top.png", bottom = "mcl_smithing_table_bottom.png",
+              sides = "mcl_smithing_table_side.png", front = "mcl_smithing_table_front.png" }, rotation = "facing", hardness = 2.5 } })
+mcl.register_screen("smithing_table", {
+    title = "Upgrade Gear", image = "mcl_gui_smithing.png", tx = 60, ty = 18, h = 166, inv_y = 84,
+    lists = { item = 1, extra = 1 },
+    slots = { { "item", 1, 27, 47, accept = function() return true end }, { "extra", 1, 76, 47, accept = function() return true end } },
+    draw = function(x0, y0, k)
+        local a, b = stack("item"), stack("extra")
+        local out = smith(a and a.name, b and b.name)
+        if out then out_icon(x0, y0, k, 134, 47, out, 1, a.meta) end
+    end,
+    click = function(mx, my, x0, y0, k, x, y, z)
+        if not hit(mx, my, x0, y0, k, 130, 43, 24, 24) then return false end
+        mcl.ask_world("smith", x, y, z)
+        return true
+    end,
+    closed = give_back,
+})
+opens("smithing_table")
+job("smithing_table", "toolsmith")
+listed[#listed + 1] = "smithing_table"
 
 -- ---- cartography table: copy, widen or lock a map ----
 local function map_parts(meta) return tostring(meta or ""):match("^map=(%-?%d+),(%-?%d+),(%d+),?(%d*)") end
@@ -438,6 +523,7 @@ function mcl.world_cmd.lectern(who, x, y, z, what, item, meta)
             local facing = meta_of(x, y, z)
             engine.set_block_meta(x, y, z, "lectern_book", facing)
             keep(x, y, z, { book = item, meta = meta, page = 1 })
+            if mcl.stat then mcl.stat(who, "lectern") end
             if not mcl.player_creative(who) then mcl.tell(who, "use_held", item) end
             mcl.sound("mcl_book_page_turn", { x + 0.5, y + 1, z + 0.5 }, 0.9)
         end
@@ -463,6 +549,7 @@ function mcl.world_cmd.lectern(who, x, y, z, what, item, meta)
             mcl.sound("mcl_book_page_turn", { x + 0.5, y + 1, z + 0.5 }, 0.8)
         end
     end
+    if what == "use" and mcl.stat then mcl.stat(who, "lectern") end
     show_to(who, x, y, z)
 end
 local reading          -- what this player's game has open
@@ -563,6 +650,8 @@ worth(0.65, "apple beetroot carrot cocoa_beans fern large_fern dandelion poppy b
     .. "mushroom_brown mushroom_red lily_pad wheat potato pumpkin carved_pumpkin melon_block sea_pickle")
 worth(0.85, "bread baked_potato cookie hay_bale brown_mushroom_block red_mushroom_block mushroom_stem nether_wart_block")
 worth(1.0, "cake pumpkin_pie")
+worth(0.3, "nether_sprouts") worth(0.5, "weeping_vines twisting_vines")                                      -- (1.16)
+worth(0.65, "crimson_fungus warped_fungus crimson_roots warped_roots shroomlight") worth(0.85, "warped_wart_block")
 mcl.compostable = CHANCE
 local function level_of(name)
     if name == "composter" then return 0 end
@@ -605,7 +694,7 @@ for l = 0, 8 do
 end
 for _, p in ipairs(PLANKS) do
     for _, f in ipairs({ "oak_fence", "birch_fence", "spruce_fence", "jungle_fence", "acacia_fence", "dark_oak_fence" }) do
-        mcl.shaped("composter", 1, { "f f", "f f", "ppp" }, { f = f, p = p })
+        mcl.shaped("composter", 1, { "p p", "p p", "ppp" }, { p = p })
     end
 end
 furnaces.register_fuel("composter", 15)

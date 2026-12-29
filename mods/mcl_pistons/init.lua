@@ -44,7 +44,7 @@ local function fixed(name)
     local p = PARTS[name]
     if p then return p.kind ~= "piston" end
     return name == "bedrock" or name == "obsidian" or name == "spawner" or name == "jukebox" or name:find("^dispenser") or name:find("^dropper") or name:find("^hopper")
-        or name:find("chest") or name:find("furnace") or name:find("portal") or name:find("sign")
+        or name:find("chest") or name:find("furnace") or name:find("^bee_nest") or name:find("^beehive") or name:find("portal") or name:find("sign")
         or name:find("^door_") or name:find("^iron_door") or name == "bed" or name:find("^bed_") or name:find("painting")
 end
 local BREAKS = { vine = true, torch = true, ladder = true, tall_grass = true, fern = true, dead_bush = true, sapling = true, birch_sapling = true, jungle_sapling = true,
@@ -102,6 +102,27 @@ local function shove(cells, d)
     end
 end
 
+-- (1.15) what stands on a honey block goes along when it is moved sideways. `list` is where the blocks were.
+local function carry(list, d)
+    if d[2] ~= 0 then return end
+    local done = {}
+    for _, c in ipairs(list) do
+        if c[4] == "honey_block" then
+            local function on(x, y, z) return x >= c[1] and x < c[1] + 1 and z >= c[3] and z < c[3] + 1 and y > c[2] + 0.8 and y < c[2] + 1.3 end
+            for _, pl in ipairs(entities.get_players()) do
+                if not done[pl.name] and on(pl.x, pl.y, pl.z) then
+                    done[pl.name] = true
+                    mcl.move_player(pl.name, pl.x + d[1], pl.y, pl.z + d[3])
+                end
+            end
+            for _, e in ipairs(entities.get_all()) do
+                local x, y, z = e:get_pos()
+                if x and not done[e.id] and on(x, y, z) then done[e.id] = true e:set_pos(x + d[1], y, z + d[3]) end
+            end
+        end
+    end
+end
+
 -- things that stood on a block that has gone
 local function unseat(x, y, z)
     local above = get(x, y + 1, z)
@@ -140,12 +161,14 @@ local function gather(sx, sy, sz, d, px, py, pz)
                 if fixed(name) or not add(ax, ay, az) then return nil end
             end
         end
-        if c[4] == "slime_block" then                                     -- what it holds on to
+        if c[4] == "slime_block" or c[4] == "honey_block" then            -- what it holds on to (1.15: honey too)
             for _, o in ipairs(SIDES) do
                 local nx, ny, nz = c[1] + o[1], c[2] + o[2], c[3] + o[3]
                 local name = not seen[key(nx, ny, nz)] and ny >= 0 and get(nx, ny, nz)
                 -- (1.12) slime slides past glazed terracotta beside it; only in line with the push does it hold
                 local slides = name and name:find("^glazed_terracotta") and (o[1] * d[1] + o[2] * d[2] + o[3] * d[3]) == 0
+                -- (1.15) slime and honey slide past each other
+                if name and (c[4] == "slime_block" and name == "honey_block" or c[4] == "honey_block" and name == "slime_block") then slides = true end
                 if name and not slides and not free(name) and not fixed(name) and not breaks(name)
                    and not add(nx, ny, nz) then return nil end
             end
@@ -190,6 +213,7 @@ local function extend(x, y, z, p)
     engine.set_block(x, y, z, side .. "_base_" .. p.dir)
     engine.set_block(hx, hy, hz, side .. "_head_" .. p.dir)
     for _, c in ipairs(list) do mcl.redstone_update(c[1], c[2], c[3]); unseat(c[1], c[2], c[3]) end
+    carry(list, d)
     shove(arrived, d)
     sound("piston_extend", x, y, z)
 end
@@ -211,6 +235,7 @@ local function retract(x, y, z, p)
                     for _, b in ipairs(broken) do smash(b[1], b[2], b[3]) end
                     local arrived = move(list, back)
                     for _, c in ipairs(list) do mcl.redstone_update(c[1], c[2], c[3]); unseat(c[1], c[2], c[3]) end
+                    carry(list, back)
                     shove(arrived, back)
                 end
             end

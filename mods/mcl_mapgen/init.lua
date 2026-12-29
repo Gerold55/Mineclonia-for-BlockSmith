@@ -1248,6 +1248,17 @@ function generate_chunk(chunk, cx, cz)
         end
     end
 
+    -- (1.15) now and then a bee nest hangs on an oak or a birch, facing south
+    local function bee_nest(wx, y, wz, b)
+        local chance = (b == "plains" or b == "sunflower_plains") and 0.05 or b == "flower_forest" and 0.02
+                       or (b == "forest" or b == "forest_hills" or b:find("^birch_forest")) and 0.002
+        if not chance or hash(wx, wz, 221) >= chance then return end
+        local x, z = wx - ox, wz - oz
+        if x >= 0 and x <= 15 and z >= 0 and z <= 15 and id("bee_nest") then
+            chunk:set_block_with_meta(x, y, z, id("bee_nest"), 2)
+        end
+    end
+
     for tx = ox - 2, ox + 17 do
         for tz = oz - 2, oz + 17 do
             local trunk = tree_at(tx, tz)
@@ -1290,6 +1301,7 @@ function generate_chunk(chunk, cx, cz)
                 end
                 put(tx, base, tz, dirt)
                 for y = base + 1, crown do put(tx, y, tz, log) end
+                if kind == "oak" or kind == "birch" then bee_nest(tx, crown - 3, tz + 1, biome) end
                 -- big jungle trees have branches with their own tufts of leaves
                 if kind == "jungle" and hash(tx, tz, 17) < 0.45 then
                     local d = ({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } })[1 + math.floor(hash(tx, tz, 18) * 4)]
@@ -1378,6 +1390,7 @@ function generate_chunk(chunk, cx, cz)
         local tall = 7 + math.floor(rnd(1) * 5)
         put(x, h, z, dirt)
         for y = 1, tall do put(x, h + y, z, w[1]) end
+        bee_nest(x, h + tall - 3, z + 1, b)
         clump(x, h + tall + 1, z, 2)
         clump(x, h + tall - 1, z, 3)
         for i = 1, 3 + math.floor(rnd(2) * 3) do

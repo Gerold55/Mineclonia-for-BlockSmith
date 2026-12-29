@@ -744,7 +744,7 @@ end
 -- clearing = function(x, z) -> true where no tree may grow }
 local added = {}
 mcl.structures = { plan = new_plan, stream = stream, hash = hash3, marks = function(...) return mcl.structures.mark_chests(...) end,
-                   village_site = village_site, town = TOWN, add = function(def) added[#added + 1] = def end }
+                   village_site = village_site, town = TOWN, paint = paint, add = function(def) added[#added + 1] = def end }
 
 -- ---- which plans reach a chunk ----
 local plans, plan_seed = {}, nil

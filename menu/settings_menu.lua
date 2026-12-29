@@ -46,7 +46,7 @@ end
 -- ===========================================================================
 local LABELS = {
     fov = "FOV", render_distance = "Render Distance", vsync = "VSync", renderer = "Graphics API", main_hand = "Main Hand",
-    view_bobbing = "View Bobbing", auto_jump = "Auto-Jump", brightness = "Brightness", light_quality = "Shaders", bloom = "Bloom",
+    view_bobbing = "View Bobbing", auto_jump = "Auto-Jump", toggle_sneak = "Toggle Sneak", toggle_sprint = "Toggle Sprint", brightness = "Brightness", light_quality = "Shaders", bloom = "Bloom",
     bloom_amount = "Bloom Amount", sun_shine = "Sun Shine", filmic = "Filmic Look", mirrors = "Mirrors",
     water_reflections = "Water Reflections", anisotropic = "Anisotropic", anti_aliasing = "Anti-Aliasing",
     waving = "Waving Plants", ambient_occlusion = "Smooth Lighting", auto_performance = "Auto Performance",
@@ -55,6 +55,7 @@ local LABELS = {
     volume_master = "Master Volume", volume_music = "Music", volume_effects = "Blocks & Effects",
     volume_ambient = "Weather & Ambience",
     chat_scale = "Text Size", chat_width = "Width", chat_lines = "Lines When Open", chat_opacity = "Opacity",
+    chat_spacing = "Line Spacing", chat_delay = "Chat Delay (0.1 s)", entity_distance = "Entity Distance",
 }
 local NOTES = {
     render_distance = "How far you can see. Lower is faster.",
@@ -65,9 +66,9 @@ local NOTES = {
 }
 -- the engine only lets these change from a click, so their sliders are set by clicking, not dragging
 local CLICK_ONLY = { max_fps = true, bloom_amount = true, sun_shine = true }
-local VIDEO_ORDER = { "render_distance", "max_fps", "vsync", "brightness", "view_bobbing", "auto_jump", "main_hand", "anti_aliasing",
+local VIDEO_ORDER = { "render_distance", "max_fps", "vsync", "brightness", "view_bobbing", "auto_jump", "toggle_sneak", "toggle_sprint", "main_hand", "anti_aliasing",
     "anisotropic", "ambient_occlusion", "clouds", "particles", "leaves", "connected_glass", "items_3d", "distant_detail",
-    "auto_performance", "renderer" }
+    "entity_distance", "auto_performance", "renderer" }
 local SHADERS = { "light_quality", "waving", "bloom", "bloom_amount", "sun_shine", "filmic", "mirrors", "water_reflections" }
 
 local function refresh()
@@ -223,7 +224,7 @@ end
 
 function PAGES.chat()
     local rows, cells = {}, {}
-    for _, id in ipairs({ "chat_scale", "chat_width", "chat_lines", "chat_opacity" }) do
+    for _, id in ipairs({ "chat_scale", "chat_width", "chat_lines", "chat_opacity", "chat_spacing", "chat_delay" }) do
         if S.video[id] then cells[#cells + 1] = { item = S.video[id] } end
     end
     grid(rows, cells)
